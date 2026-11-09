@@ -36,6 +36,8 @@ class Program:
     text: str
     title: str
     role: str
+    #: `**Version:** 2026.4`, optional; the exported workbook's name carries it.
+    version: str
     modules: tuple[Module, ...]
     total_hours: int
     total_days: int
@@ -79,6 +81,7 @@ def parse(path: Path) -> Program:
 
     title_match = re.search(r"^# (.+)$", text, re.MULTILINE)
     role_match = re.search(r"^\*\*For Roles:\*\* (.+)$", text, re.MULTILINE)
+    version_match = re.search(r"^\*\*Version:\*\* (.+)$", text, re.MULTILINE)
 
     module_section = section(text, "### 1. The Modules", "### 2. Schedule Design")
     rows = md_table_rows(module_section)
@@ -118,6 +121,7 @@ def parse(path: Path) -> Program:
         text=text,
         title=title_match.group(1).strip() if title_match else "",
         role=role_match.group(1).strip() if role_match else "",
+        version=version_match.group(1).strip() if version_match else "",
         modules=tuple(modules),
         total_hours=total_hours,
         total_days=total_days,

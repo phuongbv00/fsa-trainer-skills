@@ -20,11 +20,35 @@ from get_fsa_training_done.errors import GftdError, UsageError
 from get_fsa_training_done.features.common.findings import Report
 from get_fsa_training_done.features.common.xlsx.package import XlsxPackage
 
-from ..core import csvio
+from ..core import csvio, loader
 from ..core import syllabus as syllabus_mod
+from ..core.checks import program as program_checks
 from ..core.checks import topic as topic_checks
+from ..core.xlsx import curriculum_layout
 from ..core.xlsx import probe as probe_mod
 from ..core.xlsx import syllabus_layout as layout
+
+#: The vendor curriculum form, shipped with the skill. The syllabus form is not:
+#: the owner chose to bundle this one so `export curriculum` needs no input
+#: beyond the programme, and `--template` still takes a revised copy.
+CURRICULUM_TEMPLATE = (
+    Path(__file__).resolve().parent.parent
+    / "templates"
+    / "Template_Training_Program_Curriculum.xlsx"
+)
+
+
+def versioned(stem: str, version: str) -> str:
+    """`<stem>_v<version>.xlsx` — the version the source document declares.
+
+    The workbook goes to the customer as a file, out of reach of the source it
+    was built from; its name is the one place a reader can see which revision
+    they hold.
+    """
+    version = version.strip()
+    if version.lower().startswith("v"):
+        version = version[1:]
+    return f"{stem}_v{version}.xlsx" if version else f"{stem}.xlsx"
 
 
 def add_parser(subparsers: argparse._SubParsersAction) -> None:
@@ -46,7 +70,11 @@ def add_parser(subparsers: argparse._SubParsersAction) -> None:
     syllabus.add_argument("--template", required=True, help="the vendor .xlsx template")
     syllabus.add_argument("--syllabus", required=True, help="the topic's syllabus document")
     syllabus.add_argument("--schedule", help="its ScheduleDetail CSV (default: found alongside)")
-    syllabus.add_argument("-o", "--out", help="output workbook (default: <CODE>_Syllabus.xlsx)")
+    syllabus.add_argument(
+        "-o",
+        "--out",
+        help="output workbook (default: <CODE>_Syllabus_v<version>.xlsx beside the syllabus)",
+    )
     syllabus.add_argument(
         "--minutes-per-day",
         type=int,
@@ -73,6 +101,48 @@ def add_parser(subparsers: argparse._SubParsersAction) -> None:
         "--no-verify", action="store_true", help="write even if the sources do not reconcile"
     )
     syllabus.set_defaults(func=run_syllabus)
+
+    curriculum = sub.add_parser(
+        "curriculum",
+        help="the programme curriculum, schedules, OST mapping and topic list",
+        description=(
+            "Write the curriculum document and the four programme CSVs into the "
+            "Training Program Curriculum form."
+        ),
+    )
+    curriculum.add_argument(
+        "--program-dir",
+        required=True,
+        help="directory holding the curriculum files (directly, or under curriculum/)",
+    )
+    curriculum.add_argument("--curriculum", help="the curriculum document, if not found by name")
+    curriculum.add_argument(
+        "--template",
+        help="a revised .xlsx copy of the form (default: the form shipped with the skill)",
+    )
+    curriculum.add_argument(
+        "-o",
+        "--out",
+        help=(
+            "output workbook (default: <PROGRAM>_TrainingProgramCurriculum_v<version>.xlsx "
+            "beside the curriculum)"
+        ),
+    )
+    curriculum.add_argument(
+        "--first-weekday",
+        default="mon",
+        help="weekday the first day column falls on (default: mon)",
+    )
+    curriculum.add_argument(
+        "--drop-sheet",
+        action="append",
+        default=None,
+        help=f"sheet to remove (default: {curriculum_layout.IDENTITY_SHEET})",
+    )
+    curriculum.add_argument(
+        "--no-verify", action="store_true", help="write even if the sources do not reconcile"
+    )
+    curriculum.set_defaults(func=run_curriculum)
 
 
 def run_syllabus(args: argparse.Namespace) -> int:
@@ -150,7 +220,11 @@ def run_syllabus(args: argparse.Namespace) -> int:
     if not args.keep_calc_chain:
         package.drop_calc_chain()
 
-    out = Path(args.out).expanduser() if args.out else syllabus_path.with_suffix(".xlsx")
+    out = (
+        Path(args.out).expanduser()
+        if args.out
+        else syllabus_path.with_name(versioned(syllabus_path.stem, syllabus.fields.get(4, "")))
+    )
     if out.resolve() == Path(args.template).expanduser().resolve():
         raise UsageError("refusing to overwrite the template; pass -o for the output")
     package.save(out)
@@ -159,5 +233,79 @@ def run_syllabus(args: argparse.Namespace) -> int:
     print(
         f"PASS: wrote {out} ({len(rows)} session rows, {sessions} sessions, "
         f"{kept} workbook parts preserved)"
+    )
+    return 0
+
+
+def run_curriculum(args: argparse.Namespace) -> int:
+    bundle = loader.load(
+        Path(args.program_dir),
+        curriculum=Path(args.curriculum).expanduser() if args.curriculum else None,
+    )
+    program = bundle.program
+    missing = [
+        name
+        for name in bundle.missing
+        if not name.endswith(("_Syllabus.md", "_ScheduleDetail.csv"))
+    ]
+    if missing:
+        raise UsageError(
+            "the programme is missing " + ", ".join(missing),
+            hint="the form has a sheet for each of the four programme CSVs",
+        )
+
+    if not args.no_verify:
+        report = Report()
+        program_checks.check(program, bundle.tables, report, first_weekday=args.first_weekday)
+        if not report.ok:
+            print(f"FAIL: {program.path.name} does not reconcile with its schedules")
+            for finding in report.errors:
+                print(f"ERROR: {finding.line()}")
+            print("nothing was written; pass --no-verify to export anyway")
+            return 1
+
+    if not args.out and not program.version:
+        raise UsageError(
+            f"{program.path.name} declares no version, so the workbook cannot be named",
+            hint="add a '**Version:** <version>' line under the title, or pass -o",
+        )
+
+    template = Path(args.template).expanduser() if args.template else CURRICULUM_TEMPLATE
+    package = XlsxPackage(template)
+    probe_mod.require(package, curriculum_layout.REQUIRED_SHEETS, curriculum_layout.EXPECTATIONS)
+
+    curriculum_layout.write(
+        package,
+        curriculum_layout.Sources(
+            program=program,
+            master=bundle.tables["master"],
+            detailed=bundle.tables["detailed"],
+            ost=bundle.tables["ost"],
+            topics=bundle.tables["topic_list"],
+            first_weekday=args.first_weekday,
+            sections=curriculum_layout.sections(program.text),
+        ),
+    )
+    for name in (
+        args.drop_sheet if args.drop_sheet is not None else [curriculum_layout.IDENTITY_SHEET]
+    ):
+        package.drop_sheet(name)
+    package.force_full_recalc()
+    package.drop_calc_chain()
+
+    stem = program.path.name[: -len(".md")]
+    out = (
+        Path(args.out).expanduser()
+        if args.out
+        else program.path.with_name(versioned(stem, program.version))
+    )
+    if out.resolve() == template.resolve():
+        raise UsageError("refusing to overwrite the template; pass -o for the output")
+    package.save(out)
+    print(
+        f"PASS: wrote {out} ({len(program.modules)} modules, "
+        f"{len(bundle.tables['detailed'].headers) - 5} day columns, "
+        f"{len(bundle.tables['ost'].rows)} outcome standards, "
+        f"{len(package.parts)} workbook parts preserved)"
     )
     return 0

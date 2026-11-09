@@ -19,6 +19,7 @@ Every rule here exists because of something the real vendor template does:
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
+from dataclasses import dataclass
 
 from . import refs
 
@@ -28,6 +29,17 @@ ET.register_namespace("", MAIN)
 
 def q(tag: str) -> str:
     return f"{{{MAIN}}}{tag}"
+
+
+#: The row attributes that are formatting rather than content.
+ROW_FORMAT_ATTRIBUTES = ("s", "customFormat", "ht", "customHeight", "outlineLevel")
+
+
+@dataclass(frozen=True)
+class RowFormat:
+    attributes: dict[str, str]
+    #: Column index -> style index.
+    styles: dict[int, str]
 
 
 class Sheet:
@@ -145,6 +157,119 @@ class Sheet:
         value = element.find(q("v"))
         return value.text if value is not None else None
 
+    # -- rows and columns ----------------------------------------------------
+
+    def _row_element(self, number: int) -> ET.Element | None:
+        for row in self.sheet_data.findall(q("row")):
+            if int(row.get("r", 0)) == number:
+                return row
+        return None
+
+    def insert_rows(self, before: int, count: int) -> None:
+        """Make room for `count` rows above row `before`.
+
+        Rows at and below `before` move down, with their cells and every merged
+        range that starts there; a merge spanning the boundary grows. Formulas
+        are *not* rewritten: a writer that inserts rows rewrites the formulas
+        it owns, and a template formula pointing into the moved block would
+        need a real parser to move safely.
+        """
+        if count <= 0:
+            return
+        for row in self.sheet_data.findall(q("row")):
+            number = int(row.get("r", 0))
+            if number < before:
+                continue
+            row.set("r", str(number + count))
+            for element in row.findall(q("c")):
+                column, _ = refs.split(element.get("r", "A1"))
+                element.set("r", refs.cell(column, number + count))
+        ranges = self.merges()
+        if ranges:
+            moved = []
+            for value in ranges:
+                first, last = value.split(":")
+                (c1, r1), (c2, r2) = refs.split(first), refs.split(last)
+                if r1 >= before:
+                    r1, r2 = r1 + count, r2 + count
+                elif r2 >= before:
+                    r2 += count
+                moved.append(f"{refs.cell(c1, r1)}:{refs.cell(c2, r2)}")
+            self.set_merges(moved)
+
+    def row_format(self, number: int) -> RowFormat:
+        """A snapshot of a row's formatting: its own attributes and each cell's style.
+
+        Taken before a writer starts, so a prototype row it later writes over
+        still hands its *template* formatting to the rows copied from it.
+        """
+        row = self._row_element(number)
+        if row is None:
+            return RowFormat({}, {})
+        attributes = {name: row.get(name) for name in ROW_FORMAT_ATTRIBUTES if row.get(name)}
+        styles = {}
+        for element in row.findall(q("c")):
+            if element.get("s") is not None:
+                styles[refs.split(element.get("r", "A1"))[0]] = element.get("s")
+        return RowFormat(attributes, styles)
+
+    def apply_row_format(self, row_format: RowFormat, target: int) -> None:
+        """Give row `target` this formatting and no values.
+
+        The target's existing cells are discarded first, so a sample row's
+        shading does not survive under the row written over it.
+        """
+        dst = self._row(target)
+        for element in list(dst.findall(q("c"))):
+            dst.remove(element)
+        for name in ROW_FORMAT_ATTRIBUTES:
+            if name in row_format.attributes:
+                dst.set(name, row_format.attributes[name])
+            else:
+                dst.attrib.pop(name, None)
+        for column, style in sorted(row_format.styles.items()):
+            self.cell(refs.cell(column, target)).set("s", style)
+
+    def copy_row_format(self, source: int, target: int) -> None:
+        self.apply_row_format(self.row_format(source), target)
+
+    def row_style(self, number: int) -> str | None:
+        row = self._row_element(number)
+        return row.get("s") if row is not None else None
+
+    def extend_column_width(self, column: int, through: int) -> None:
+        """Stretch the `<col>` run covering `column` so it reaches `through`.
+
+        A template sized for two weeks of day columns is narrow only for those
+        two weeks; the days written after them would otherwise fall into the
+        default-width run and spread the calendar across several screens.
+        """
+        node = self.root.find(q("cols"))
+        if node is None:
+            return
+        runs = node.findall(q("col"))
+        owner = next(
+            (run for run in runs if int(run.get("min", 0)) <= column <= int(run.get("max", 0))),
+            None,
+        )
+        if owner is None or int(owner.get("max", 0)) >= through:
+            return
+        owner.set("max", str(through))
+        for run in runs:
+            if run is owner:
+                continue
+            low, high = int(run.get("min", 0)), int(run.get("max", 0))
+            if low > column and low <= through:
+                if high <= through:
+                    node.remove(run)
+                else:
+                    run.set("min", str(through + 1))
+
+    def set_auto_filter(self, range_ref: str) -> None:
+        node = self.root.find(q("autoFilter"))
+        if node is not None:
+            node.set("ref", range_ref)
+
     # -- sheet-level -------------------------------------------------------
 
     def refs_present(self) -> list[str]:
@@ -187,4 +312,4 @@ class Sheet:
         return ET.tostring(self.root, encoding="UTF-8", xml_declaration=True)
 
 
-__all__ = ["MAIN", "Sheet", "q"]
+__all__ = ["MAIN", "RowFormat", "Sheet", "q"]

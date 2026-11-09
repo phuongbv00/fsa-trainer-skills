@@ -4,6 +4,8 @@
 
 **For Roles:** Junior Demo Developer
 
+**Version:** 2026.1
+
 ### 1. The Modules
 
 | # | Module Name | Code | Duration (hrs) | Duration (days) | Description |

@@ -80,16 +80,28 @@ that summarises another file drifts from it the moment it is written by hand.
 
 `--check` is the drift gate; `--write` is idempotent.
 
-### `export` — fill the vendor workbook
+### `export` — fill the vendor workbooks
 
 ```bash
 gftd program export syllabus \
-  --template Template_Import_Syllabus.xlsx --syllabus s.md -o DBF_Syllabus.xlsx
+  --template Template_Import_Syllabus.xlsx --syllabus s.md        # -> s_v<field 4>.xlsx
+gftd program export curriculum --program-dir <dir>                 # -> <PROGRAM>_TrainingProgramCurriculum_v<ver>.xlsx
 ```
 
-Verifies first and refuses sources that do not reconcile. The template is the
-customer's property: it is never shipped here, and `--template` takes `.xlsx`
-only.
+Both verify first and refuse sources that do not reconcile. The output is named
+after the version its source declares — a syllabus's field 4, the curriculum's
+`**Version:**` line (a curriculum without one is refused unless `-o` names the
+file).
+
+The syllabus form is the customer's property: it is never shipped here, and
+`--template` takes `.xlsx` only. The curriculum form ships with the skill, in
+`templates/`, by the owner's choice; `--template` takes a revised copy. Its five
+production sheets hold short sample bands, so `core/xlsx/curriculum_layout.py`
+grows each band to the programme's size (moving the TOTAL row, the notes, the
+OST count row and the Introduction's sections down with their merges), widens
+the day calendar by repeating the sample week's weekday styles, and styles each
+cell from its content — a semester's colour over its weeks, a scheduled day's
+shading — read off the template before anything is written.
 
 ## How export treats the workbook
 

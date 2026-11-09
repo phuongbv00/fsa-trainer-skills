@@ -95,7 +95,7 @@ Do not read routes you are not taking.
 | recompute a syllabus's time allocation | `references/program/tasks/derive_allocation.md` |
 | verify a programme, or read a verification report | `references/program/tasks/verify.md` |
 | change a session plan | `references/program/tasks/revise_cascade.md` |
-| export the vendor workbook | `references/program/tasks/export_workbook.md` |
+| export the vendor workbooks — a syllabus, or the programme curriculum | `references/program/tasks/export_workbook.md` |
 
 Reference material, read as a task points to it: `references/program/artifact_map.md`,
 `references/program/schemas.md`, `references/program/rules.md`, and the examples

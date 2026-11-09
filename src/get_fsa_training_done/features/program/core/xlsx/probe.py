@@ -52,6 +52,11 @@ def probe(package: XlsxPackage, sheets: list[str], expectations: list[Expect]) -
             sheet = package.sheet(expectation.sheet)
             cached[expectation.sheet] = sheet
         found = sheet.value_of(expectation.ref)
+        element = sheet.cell(expectation.ref, create=False)
+        if element is not None and element.get("t") == "s" and found and found.isdigit():
+            # A label the form stores in the shared-string table, not inline.
+            strings = package.shared_strings()
+            found = strings[int(found)] if int(found) < len(strings) else found
         if not expectation.accepts(found):
             problems.append(
                 f"{expectation.sheet}!{expectation.ref}: expected {expectation.value!r}, "

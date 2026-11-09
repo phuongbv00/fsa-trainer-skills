@@ -231,6 +231,32 @@ class XlsxPackage:
         if rels_part in self.parts:
             self.delete(rels_part)
 
+    def set_filter_range(self, name: str, range_ref: str) -> None:
+        """Point a sheet's filter — its `autoFilter` and the hidden
+        `_xlnm._FilterDatabase` name that mirrors it — at a new range.
+
+        A filter left on the template's sample band hides or ignores the rows
+        written below it.
+        """
+        sheets = self.sheet_names()
+        if name not in sheets:
+            raise UsageError(f"{self.path.name} has no sheet named {name!r}")
+        index = str(sheets.index(name))
+        absolute = ":".join(
+            "$" + "$".join(_split_letters(part)) for part in range_ref.replace("$", "").split(":")
+        )
+        root = ET.fromstring(self.parts[WORKBOOK])
+        changed = False
+        for defined in root.findall(f"{{{MAIN}}}definedNames/{{{MAIN}}}definedName"):
+            if (
+                defined.get("name") == "_xlnm._FilterDatabase"
+                and defined.get("localSheetId") == index
+            ):
+                defined.text = f"'{name}'!{absolute}"
+                changed = True
+        if changed:
+            self.parts[WORKBOOK] = ET.tostring(root, encoding="UTF-8", xml_declaration=True)
+
     # -- recalculation -----------------------------------------------------
 
     def force_full_recalc(self) -> None:
@@ -268,6 +294,12 @@ class XlsxPackage:
                 info.create_system = source.create_system
                 info.comment = source.comment
                 archive.writestr(info, self.parts[name])
+
+
+def _split_letters(ref: str) -> tuple[str, str]:
+    """`AB12` -> (`AB`, `12`)."""
+    letters = "".join(char for char in ref if char.isalpha())
+    return letters, ref[len(letters) :]
 
 
 def _requote(text: str, old: str, new: str) -> str:
