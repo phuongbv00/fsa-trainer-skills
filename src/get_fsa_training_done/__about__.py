@@ -4,7 +4,7 @@
 `scripts/sync_version.py` propagates it to the skill payload's `VERSION` file.
 """
 
-__version__ = "2.10.0"
+__version__ = "2.11.0"
 
 PACKAGE_NAME = "get-fsa-training-done"
 CLI_NAME = "get-fsa-training-done"
