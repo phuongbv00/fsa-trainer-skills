@@ -224,7 +224,9 @@ def run_syllabus(args: argparse.Namespace) -> int:
     out = (
         Path(args.out).expanduser()
         if args.out
-        else syllabus_path.with_name(versioned(syllabus_path.stem, syllabus.fields.get(4, "")))
+        else syllabus_path.with_name(
+            versioned(syllabus_path.stem, syllabus.fields[syllabus_mod.VERSION_FIELD])
+        )
     )
     if out.resolve() == template.resolve():
         raise UsageError("refusing to overwrite the template; pass -o for the output")
@@ -264,12 +266,6 @@ def run_curriculum(args: argparse.Namespace) -> int:
                 print(f"ERROR: {finding.line()}")
             print("nothing was written; pass --no-verify to export anyway")
             return 1
-
-    if not args.out and not program.version:
-        raise UsageError(
-            f"{program.path.name} declares no version, so the workbook cannot be named",
-            hint="add a '**Version:** <version>' line under the title, or pass -o",
-        )
 
     template = Path(args.template).expanduser() if args.template else CURRICULUM_TEMPLATE
     package = XlsxPackage(template)

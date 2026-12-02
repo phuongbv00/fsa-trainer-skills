@@ -10,7 +10,7 @@ name, code, hours and days, and the TOTAL row.
 | `program_dir` | ask; never assume |
 | `program_code` | the site, level, track and subject segments, e.g. `HN_FR_JSKS_JAVA_WEB` |
 | `program_title`, `role` | the curriculum's heading |
-| `version` | e.g. `2026.4`, written as `**Version:** 2026.4` under `**For Roles:**`; the exported workbook is named after it |
+| `version` | `1.0` for a new curriculum, written as `**Version:** 1.0` under `**For Roles:**`; the exported workbook is named after it, and a missing line reads as `1.0` |
 | `modules` | name, code, hours, days for each |
 
 ## Produces

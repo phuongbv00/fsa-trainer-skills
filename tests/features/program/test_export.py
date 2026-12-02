@@ -322,3 +322,27 @@ def test_export_leaves_the_shipped_form_untouched(mini):
     before = parts(SYLLABUS_TEMPLATE)
     assert main(["program", "export", "syllabus", "--syllabus", str(mini / DBF)]) == 0
     assert parts(SYLLABUS_TEMPLATE) == before
+
+
+def test_a_new_syllabus_exports_as_version_1_0(mini):
+    written = (mini / DBF).parent / "AA_FR_TT_DBF_Syllabus_v1.0.xlsx"
+    assert main(["program", "export", "syllabus", "--syllabus", str(mini / DBF)]) == 0
+    assert written.is_file()
+
+
+def test_a_blank_version_means_1_0(mini):
+    from get_fsa_training_done.features.program.core import syllabus as syllabus_mod
+    from get_fsa_training_done.features.program.core.xlsx.syllabus_layout import (
+        FIELD_ROWS,
+        shared_string,
+    )
+
+    source = mini / DBF
+    source.write_text(
+        source.read_text().replace("| 4 | **Version** | 1.0 |", "| 4 | **Version** |  |")
+    )
+    assert syllabus_mod.parse(source).fields[4] == "1.0"
+    assert main(["program", "export", "syllabus", "--syllabus", str(source)]) == 0
+    package = XlsxPackage(source.parent / "AA_FR_TT_DBF_Syllabus_v1.0.xlsx")
+    sheet = package.sheet("AA_FR_TT_DBF_Syllabus")
+    assert shared_string(package, sheet, f"C{FIELD_ROWS[4]}") == "1.0"

@@ -225,8 +225,8 @@ def test_s16_more_than_one_change_record_is_caught(fired, mini, edit):
     edit(
         mini,
         DBF,
-        "| 21/08/2026 | Create new | A | Create syllabus | 2026.4 |",
-        "| 21/08/2026 | Create new | A | Create syllabus | 2026.4 |\n"
+        "| 21/08/2026 | Create new | A | Create syllabus | 1.0 |",
+        "| 21/08/2026 | Create new | A | Create syllabus | 1.0 |\n"
         "| 22/08/2026 | Tweak | M | Fix a typo | 2026.5 |",
     )
     assert "PRG-S16" in fired(mini)

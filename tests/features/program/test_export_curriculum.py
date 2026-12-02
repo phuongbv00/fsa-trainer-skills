@@ -15,7 +15,6 @@ import zipfile
 import pytest
 
 from get_fsa_training_done.cli import main
-from get_fsa_training_done.errors import UsageError
 from get_fsa_training_done.features.common.xlsx import refs
 from get_fsa_training_done.features.common.xlsx.package import XlsxPackage
 from get_fsa_training_done.features.program.commands.export import (
@@ -52,7 +51,7 @@ def export(program_dir, *extra) -> int:
 @pytest.fixture
 def exported(mini):
     assert export(mini) == 0
-    return mini / "curriculum" / "AA_FR_TT_DEMO_TrainingProgramCurriculum_v2026.1.xlsx"
+    return mini / "curriculum" / "AA_FR_TT_DEMO_TrainingProgramCurriculum_v1.0.xlsx"
 
 
 def test_the_template_ships_with_the_skill():
@@ -139,10 +138,10 @@ def test_master_marks(exported):
     assert text(package, "Master Schedule", "B8") == "Notes:"
 
 
-def test_refuses_without_a_version(mini, edit):
-    edit(mini, CURRICULUM, "**Version:** 2026.1\n", "")
-    with pytest.raises(UsageError, match="declares no version"):
-        export(mini)
+def test_a_missing_version_means_1_0(mini, edit):
+    edit(mini, CURRICULUM, "**Version:** 1.0\n", "")
+    assert export(mini) == 0
+    assert (mini / "curriculum" / "AA_FR_TT_DEMO_TrainingProgramCurriculum_v1.0.xlsx").is_file()
 
 
 def test_out_overrides_the_name(mini, tmp_path):

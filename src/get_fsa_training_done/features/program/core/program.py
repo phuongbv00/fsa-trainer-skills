@@ -19,6 +19,9 @@ from .mdtable import md_table_rows, section
 MODULE_TABLE_HEADER = ("#", "Module Name", "Code", "Duration (hrs)", "Duration (days)")
 TOTAL_LABEL = "TOTAL"
 
+#: The version a curriculum without a `**Version:**` line is read as.
+DEFAULT_VERSION = "1.0"
+
 
 @dataclass(frozen=True)
 class Module:
@@ -36,7 +39,8 @@ class Program:
     text: str
     title: str
     role: str
-    #: `**Version:** 2026.4`, optional; the exported workbook's name carries it.
+    #: `**Version:** 1.0`; the exported workbook's name carries it. A new
+    #: curriculum is version 1.0, so a missing line reads as `DEFAULT_VERSION`.
     version: str
     modules: tuple[Module, ...]
     total_hours: int
@@ -121,7 +125,7 @@ def parse(path: Path) -> Program:
         text=text,
         title=title_match.group(1).strip() if title_match else "",
         role=role_match.group(1).strip() if role_match else "",
-        version=version_match.group(1).strip() if version_match else "",
+        version=(version_match.group(1).strip() if version_match else "") or DEFAULT_VERSION,
         modules=tuple(modules),
         total_hours=total_hours,
         total_days=total_days,

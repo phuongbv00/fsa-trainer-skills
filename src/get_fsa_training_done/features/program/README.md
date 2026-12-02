@@ -89,8 +89,7 @@ gftd program export curriculum --program-dir <dir>                 # -> <PROGRAM
 
 Both verify first and refuse sources that do not reconcile. The output is named
 after the version its source declares — a syllabus's field 4, the curriculum's
-`**Version:**` line (a curriculum without one is refused unless `-o` names the
-file).
+`**Version:**` line — and either reads as `1.0` when the source gives none.
 
 Both vendor forms are the customer's property and ship with the skill, in
 `templates/`, by the owner's choice; `--template` takes a revised `.xlsx` copy

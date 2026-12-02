@@ -32,6 +32,11 @@ AUTHOR_HEADING = "## Author and Rec of Changes"
 AUTHORSHIP_HEADING = "### AUTHORSHIP"
 CHANGES_HEADING = "### RECORD OF CHANGES"
 
+#: Field 4. A new syllabus is version 1.0 — it carries one change record
+#: (PRG-S16) — so a blank field means 1.0, in the workbook and its file name.
+VERSION_FIELD = 4
+DEFAULT_VERSION = "1.0"
+
 OUTCOMES_LEAD = "After completing the topic, trainees will be able to:"
 
 #: Sections the export contract has no cell for. Present in a source document,
@@ -135,6 +140,8 @@ def parse(path: Path) -> Syllabus:
         for row in rows_after_header(fields_text, ["#", "Field", "Value"])
         if len(row) >= 3 and row[0].isdigit()
     }
+    if not fields.get(VERSION_FIELD, "").strip():
+        fields[VERSION_FIELD] = DEFAULT_VERSION
 
     objectives_text = section(text, OBJECTIVES_HEADING, OUTLINE_HEADING)
     objectives_lead = objectives_text.split("| Name |")[0].strip()

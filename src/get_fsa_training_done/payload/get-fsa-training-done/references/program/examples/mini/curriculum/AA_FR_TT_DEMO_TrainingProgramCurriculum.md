@@ -4,7 +4,7 @@
 
 **For Roles:** Junior Demo Developer
 
-**Version:** 2026.1
+**Version:** 1.0
 
 ### 1. The Modules
 
