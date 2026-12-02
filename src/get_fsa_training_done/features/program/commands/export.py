@@ -28,14 +28,11 @@ from ..core.xlsx import curriculum_layout
 from ..core.xlsx import probe as probe_mod
 from ..core.xlsx import syllabus_layout as layout
 
-#: The vendor curriculum form, shipped with the skill. The syllabus form is not:
-#: the owner chose to bundle this one so `export curriculum` needs no input
-#: beyond the programme, and `--template` still takes a revised copy.
-CURRICULUM_TEMPLATE = (
-    Path(__file__).resolve().parent.parent
-    / "templates"
-    / "Template_Training_Program_Curriculum.xlsx"
-)
+#: The vendor forms, shipped with the skill by the owner's choice so an export
+#: needs no input beyond its sources; `--template` still takes a revised copy.
+TEMPLATES = Path(__file__).resolve().parent.parent / "templates"
+SYLLABUS_TEMPLATE = TEMPLATES / "Template_Import_Syllabus.xlsx"
+CURRICULUM_TEMPLATE = TEMPLATES / "Template_Training_Program_Curriculum.xlsx"
 
 
 def versioned(stem: str, version: str) -> str:
@@ -67,7 +64,10 @@ def add_parser(subparsers: argparse._SubParsersAction) -> None:
         help="one topic's syllabus and session plan",
         description="Write a topic's syllabus, session plan and authorship into the form.",
     )
-    syllabus.add_argument("--template", required=True, help="the vendor .xlsx template")
+    syllabus.add_argument(
+        "--template",
+        help="a revised .xlsx copy of the form (default: the form shipped with the skill)",
+    )
     syllabus.add_argument("--syllabus", required=True, help="the topic's syllabus document")
     syllabus.add_argument("--schedule", help="its ScheduleDetail CSV (default: found alongside)")
     syllabus.add_argument(
@@ -184,7 +184,8 @@ def run_syllabus(args: argparse.Namespace) -> int:
             ),
         )
 
-    package = XlsxPackage(Path(args.template).expanduser())
+    template = Path(args.template).expanduser() if args.template else SYLLABUS_TEMPLATE
+    package = XlsxPackage(template)
     probe_mod.require(package, layout.REQUIRED_SHEETS, layout.EXPECTATIONS)
 
     schedule_sheet = package.sheet(layout.SCHEDULE_SHEET)
@@ -225,7 +226,7 @@ def run_syllabus(args: argparse.Namespace) -> int:
         if args.out
         else syllabus_path.with_name(versioned(syllabus_path.stem, syllabus.fields.get(4, "")))
     )
-    if out.resolve() == Path(args.template).expanduser().resolve():
+    if out.resolve() == template.resolve():
         raise UsageError("refusing to overwrite the template; pass -o for the output")
     package.save(out)
 

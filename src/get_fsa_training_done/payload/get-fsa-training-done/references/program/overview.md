@@ -40,7 +40,7 @@ filename, and the derived totals. Wait for an explicit go-ahead.
 | `FSA program verify --program-dir DIR` | reconcile every artifact; findings carry rule ids |
 | `FSA program derive allocation --schedule CSV --syllabus MD --write` | recompute section 8 from the session plan |
 | `FSA program derive skeleton --curriculum MD --out-dir DIR` | write the four CSV skeletons from the module table |
-| `FSA program export syllabus --template T.xlsx --syllabus MD -o OUT` | fill the vendor workbook |
+| `FSA program export syllabus --syllabus MD [--template T.xlsx] [-o OUT]` | fill the vendor workbook |
 
 ## Standing rules
 
@@ -49,8 +49,9 @@ filename, and the derived totals. Wait for an explicit go-ahead.
   table. Writing either by hand guarantees they drift.
 - **Report measurements, not impressions.** "1200 of 1200 minutes across 5 days"
   is a measurement; "about right" is not.
-- **The vendor template is the customer's property.** Ask for its path; never
-  copy one into a repository, and never ship one with a programme.
+- **The vendor template is the customer's property.** The skill ships both
+  forms, so ask for a path only when the user has a revised copy; never copy
+  one into a programme's repository, and never ship one with a programme.
 - **Assessment instruments and teaching materials belong to the other features.**
   A session row names the file that serves it; producing that file is
   the assessment feature's or the material feature's job, not this one's.

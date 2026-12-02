@@ -10,7 +10,7 @@ syllabus, and one for the programme curriculum.
 | `kind` | `syllabus` (one topic) or `curriculum` (the programme) |
 | the syllabus | for `syllabus`: `<TOPIC>_Syllabus.md`; its plan is found beside it |
 | `program_dir` | for `curriculum`: the directory holding `<PROGRAM>_TrainingProgramCurriculum.md` and the four programme CSVs, directly or under `curriculum/` |
-| `template_path` | for `syllabus`: the vendor syllabus form, **`.xlsx` only**; ask for it — it is the customer's property and never shipped. For `curriculum`: optional — the skill ships the curriculum form, so ask only when the user has a revised copy |
+| `template_path` | optional, **`.xlsx` only** — the skill ships both the syllabus and the curriculum form, so ask only when the user has a revised copy |
 
 ## Produces
 
@@ -22,8 +22,7 @@ syllabus, and one for the programme curriculum.
 ## Steps
 
 ```bash
-FSA program export syllabus --template "<Template_Import_Syllabus.xlsx>" \
-  --syllabus "<TOPIC>_Syllabus.md"
+FSA program export syllabus --syllabus "<TOPIC>_Syllabus.md"
 
 FSA program export curriculum --program-dir "<program_dir>"
 ```

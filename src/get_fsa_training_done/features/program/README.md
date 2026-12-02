@@ -83,8 +83,7 @@ that summarises another file drifts from it the moment it is written by hand.
 ### `export` — fill the vendor workbooks
 
 ```bash
-gftd program export syllabus \
-  --template Template_Import_Syllabus.xlsx --syllabus s.md        # -> s_v<field 4>.xlsx
+gftd program export syllabus --syllabus s.md                       # -> s_v<field 4>.xlsx
 gftd program export curriculum --program-dir <dir>                 # -> <PROGRAM>_TrainingProgramCurriculum_v<ver>.xlsx
 ```
 
@@ -93,9 +92,9 @@ after the version its source declares — a syllabus's field 4, the curriculum's
 `**Version:**` line (a curriculum without one is refused unless `-o` names the
 file).
 
-The syllabus form is the customer's property: it is never shipped here, and
-`--template` takes `.xlsx` only. The curriculum form ships with the skill, in
-`templates/`, by the owner's choice; `--template` takes a revised copy. Its five
+Both vendor forms are the customer's property and ship with the skill, in
+`templates/`, by the owner's choice; `--template` takes a revised `.xlsx` copy
+of either. The curriculum form's five
 production sheets hold short sample bands, so `core/xlsx/curriculum_layout.py`
 grows each band to the programme's size (moving the TOTAL row, the notes, the
 OST count row and the Introduction's sections down with their merges), widens
@@ -178,9 +177,9 @@ making one targeted edit. A second example,
 [`examples/capstone/`](../payload/get-fsa-training-done/references/program/examples/capstone), is a project module graded
 by three sprint reviews and a final review.
 
-The workbook tests run against a synthetic form built in-test, since the vendor
-template cannot be committed. Point `FSA_PROGRAM_TEMPLATE` at a real copy to run
-the same checks against it:
+Most syllabus workbook tests run against a synthetic form built in-test, so a
+failure names the anchor it broke; the rest run against the shipped form. Point
+`FSA_PROGRAM_TEMPLATE` at a revised copy to run the real-form checks against it:
 
 ```bash
 FSA_PROGRAM_TEMPLATE=~/path/Template_Import_Syllabus.xlsx pytest tests/features/program

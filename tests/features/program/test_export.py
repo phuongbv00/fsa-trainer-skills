@@ -1,9 +1,10 @@
 """Filling the vendor workbook.
 
 The claim these defend is that exporting *edits* the form rather than rebuilding
-it: the sheets we populate change and nothing else does. They run against a
-synthetic workbook shaped like the real one, because the FPT form is
-proprietary and cannot be committed.
+it: the sheets we populate change and nothing else does. Most run against a
+synthetic workbook shaped like the real one, so a failure names the anchor it
+broke; the last few run the default export against the form shipped with the
+skill.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ import pytest
 from get_fsa_training_done.cli import main
 from get_fsa_training_done.errors import GftdError, UsageError
 from get_fsa_training_done.features.common.xlsx.package import XlsxPackage
+from get_fsa_training_done.features.program.commands.export import SYLLABUS_TEMPLATE
 from get_fsa_training_done.features.program.core.xlsx import syllabus_layout as layout
 
 DBF = "curriculum/syllabi/AA_FR_TT_DBF_Syllabus.md"
@@ -296,3 +298,27 @@ def test_a_template_with_a_moved_anchor_is_refused(mini, vendor_form, tmp_path):
             ]
         )
     assert "A28" in raised.value.hint
+
+
+# --- The shipped form -------------------------------------------------------
+
+
+def test_the_syllabus_form_ships_with_the_skill():
+    assert SYLLABUS_TEMPLATE.is_file()
+    assert set(layout.REQUIRED_SHEETS) <= set(XlsxPackage(SYLLABUS_TEMPLATE).sheet_names())
+
+
+def test_export_needs_no_template(mini):
+    assert main(["program", "export", "syllabus", "--syllabus", str(mini / DBF)]) == 0
+    written = sorted((mini / DBF).parent.glob("AA_FR_TT_DBF_Syllabus_v*.xlsx"))
+    assert len(written) == 1
+    names = XlsxPackage(written[0]).sheet_names()
+    assert "AA_FR_TT_DBF_Syllabus" in names
+    assert "AA_FR_TT_DBF_ScheduleDetail" in names
+    assert layout.IDENTITY_SHEET not in names
+
+
+def test_export_leaves_the_shipped_form_untouched(mini):
+    before = parts(SYLLABUS_TEMPLATE)
+    assert main(["program", "export", "syllabus", "--syllabus", str(mini / DBF)]) == 0
+    assert parts(SYLLABUS_TEMPLATE) == before

@@ -11,12 +11,14 @@ against a proprietary file CI cannot have.
 from __future__ import annotations
 
 import zipfile
+from pathlib import Path
 
 import pytest
 
 from get_fsa_training_done.errors import GftdError, UsageError
 from get_fsa_training_done.features.common.xlsx import refs
 from get_fsa_training_done.features.common.xlsx.package import XlsxPackage
+from get_fsa_training_done.features.program.commands.export import SYLLABUS_TEMPLATE
 from get_fsa_training_done.features.program.core.xlsx import probe as probe_mod
 
 SYLLABUS = "<Topic Code>_Syllabus"
@@ -365,19 +367,15 @@ def test_a_template_carrying_stale_error_names_still_probes(synthetic_xlsx):
 
 
 def real_template():
-    """The proprietary FPT form, when a developer points at a local copy.
-
-    It cannot be committed, so CI exercises the synthetic workbook above. This
-    runs the same claim against the real thing when `FSA_PROGRAM_TEMPLATE` is
-    set, which is where a template revision would first show up.
-    """
+    """The FPT form: the copy shipped with the skill, or a revision a developer
+    points `FSA_PROGRAM_TEMPLATE` at, which is where a new version of the form
+    would first show up."""
     import os
 
     raw = os.environ.get("FSA_PROGRAM_TEMPLATE")
-    return __import__("pathlib").Path(raw) if raw else None
+    return Path(raw) if raw else SYLLABUS_TEMPLATE
 
 
-@pytest.mark.skipif(real_template() is None, reason="FSA_PROGRAM_TEMPLATE not set")
 def test_the_real_template_survives_a_full_edit(tmp_path):
     template = real_template()
     package = XlsxPackage(template)
