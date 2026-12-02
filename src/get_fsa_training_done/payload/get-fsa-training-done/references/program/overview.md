@@ -28,7 +28,8 @@ the number of week and day columns are all *derived* from the sources. If one
 cannot be derived, the sources disagree — report that rather than picking a
 number. Policy is different: the pass mark, the first weekday, the creator and
 the assessment weights are confirmed with the user, and passed as flags where
-`verify` checks them.
+`verify` checks them. The creator comes from
+`references/common/tasks/identify_user.md`, never from an example.
 
 Before writing anything, echo the resolved **absolute** paths, every output
 filename, and the derived totals. Wait for an explicit go-ahead.

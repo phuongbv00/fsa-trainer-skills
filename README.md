@@ -82,6 +82,7 @@ such an install to `.agents/skills`, so the agent does not load the skill twice.
 | `gftd uninstall` | show every install and what goes, then remove all of it on yes |
 | `gftd status` | what is installed where, and whether it drifted |
 | `gftd doctor` | check this machine for the skill's prerequisites |
+| `gftd profile` | your name, FPT account and unit — asked once by the skill, then the default for creator and marker (`profile set`, `profile clear`) |
 
 Give `--platform` or `--scope` and `install` asks nothing; outside a terminal
 (CI, a pipe) it installs for Claude Code globally. `--yes` skips the questions.
@@ -168,7 +169,7 @@ Vietnamese brief comes out identical on every machine.
 ```
 src/get_fsa_training_done/
   cli.py  skill.py          the CLI, and the one skill it installs
-  lifecycle/                install, update, uninstall, status, doctor, env
+  lifecycle/                install, update, uninstall, status, doctor, env, profile
   features/                 program, material, assessment (+ common)
   payload/get-fsa-training-done/
     SKILL.md                the router: workflows and tasks per feature

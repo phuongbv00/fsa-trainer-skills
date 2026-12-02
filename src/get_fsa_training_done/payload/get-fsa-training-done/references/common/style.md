@@ -37,7 +37,9 @@ language.
 ## Examples and placeholders
 
 - The example account is always `PhuongBV3` — in archive names, template
-  placeholders and sample rows. Never a real trainee's account.
+  placeholders and sample rows. Never a real trainee's account, and never the
+  user's: a creator, author or marker is the user's own name and account,
+  from `references/common/tasks/identify_user.md`.
 - Sample people in generated material (backlogs, personas, team members) use
   invented English short names, such as `AlexDF` for "Alex De Fleu".
 - Domains are invented products with a short name — ClinicDesk, LibraryDesk,

@@ -31,6 +31,10 @@ user gave it.**
 > the user has just named in this conversation. Do not infer values from the
 > working directory, from folder names, or from files you happen to notice.
 
+The one thing it remembers is **who the user is** — name, FPT account, unit —
+kept by `FSA profile` once the user has said it, and never guessed before
+that: `references/common/tasks/identify_user.md`.
+
 The one path you legitimately know is `SKILL_DIR` — the directory containing the
 `SKILL.md` you are reading right now. Reference files below are relative to it.
 
@@ -172,6 +176,7 @@ templates in `references/material/templates/`, and the module in
 |---|---|
 | add a Vietnamese version of a finished file | `references/common/tasks/translate_vn.md` |
 | run SQL, unit tests or a mock API's tests in Docker | `references/common/tasks/run_in_sandbox.md` |
+| find out who the user is (creator, marker), ask once and remember | `references/common/tasks/identify_user.md` |
 
 Writing style for every feature: `references/common/style.md`; Vietnamese:
 `references/common/language_vn.md`.

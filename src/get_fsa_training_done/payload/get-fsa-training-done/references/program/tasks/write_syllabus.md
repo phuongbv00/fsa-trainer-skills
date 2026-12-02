@@ -8,7 +8,7 @@ One module's syllabus and the session plan it is derived from.
 |---|---|
 | `program_dir` | with its curriculum, for the length of a training day |
 | the module | its code, name and days from the module table |
-| `creator`, `account`, `unit` | for the authorship block |
+| `creator`, `account`, `unit` | for the authorship block: the user's, from `references/common/tasks/identify_user.md` — asked the first time, the stored profile after that; never an example account |
 | assessment scheme | confirm it; the default is below |
 
 ## Produces
@@ -47,6 +47,8 @@ verifier treats them as errors).
   own days and objectives.
 - **Course objectives are yours.** Write the topic's learning outcomes; the
   template's sample rows are format, not content.
+- **Version `1.0`.** A new syllabus is version `1.0`: field 4 and its one
+  change record (`Create new`) both say so. A blank field 4 is read as `1.0`.
 - Training format is `Blended` throughout.
 
 ### 3. Derive section 8

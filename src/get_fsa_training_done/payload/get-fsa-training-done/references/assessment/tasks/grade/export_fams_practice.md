@@ -15,7 +15,7 @@ the theory exam use the theory mark template,
 | `template` | the class's practice mark template downloaded from FAMS; optional — without it the form is generated from the roster |
 | `topic_code` | `FR_JSKS_JCF`; the template's when it has one |
 | `assessment` | the assessment's **code on FAMS**, e.g. `Assignment_1`, `Final Practice Exam_1` |
-| `marker` | the marker's FPT account, e.g. `PhuongBV3` |
+| `marker` | the marker's FPT account: the user's, from `references/common/tasks/identify_user.md`, unless they name another marker |
 | `date` | the marking date; today by default |
 
 ## Produces
