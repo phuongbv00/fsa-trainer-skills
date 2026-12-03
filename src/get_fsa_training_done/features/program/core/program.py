@@ -20,7 +20,7 @@ MODULE_TABLE_HEADER = ("#", "Module Name", "Code", "Duration (hrs)", "Duration (
 TOTAL_LABEL = "TOTAL"
 
 #: The version a curriculum without a `**Version:**` line is read as.
-DEFAULT_VERSION = "1.0"
+DEFAULT_VERSION = "0.1"
 
 
 @dataclass(frozen=True)
@@ -39,8 +39,9 @@ class Program:
     text: str
     title: str
     role: str
-    #: `**Version:** 1.0`; the exported workbook's name carries it. A new
-    #: curriculum is version 1.0, so a missing line reads as `DEFAULT_VERSION`.
+    #: `**Version:** 0.1`; the exported workbook's name carries it. A new
+    #: curriculum is version 0.1 and each revision raises the last number, like
+    #: a syllabus; a missing line reads as `DEFAULT_VERSION`.
     version: str
     modules: tuple[Module, ...]
     total_hours: int

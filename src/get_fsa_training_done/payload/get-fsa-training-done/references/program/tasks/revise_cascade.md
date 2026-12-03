@@ -26,11 +26,13 @@ edit the session plan
                     └─→ the week and day column counts
 ```
 
-1. Edit the plan.
+1. Edit the plan, and bump the syllabus's version: a new record of changes
+   row and field 4, as `references/program/tasks/write_syllabus.md` says.
 2. `references/program/tasks/derive_allocation.md` for that topic.
 3. `references/program/tasks/verify.md`.
-4. If the day count changed, update the module table and the day grid, and
-   verify again.
+4. If the day count changed, update the module table and the day grid, raise
+   the last number of the curriculum's `**Version:**` line (`0.1` → `0.2`),
+   and verify again.
 5. Re-export any workbook already produced — it holds the old numbers.
 
 ## Done when

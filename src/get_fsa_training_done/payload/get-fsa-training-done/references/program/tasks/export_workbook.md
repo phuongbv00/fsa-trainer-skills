@@ -15,9 +15,9 @@ syllabus, and one for the programme curriculum.
 ## Produces
 
 - `<TOPIC>_Syllabus_v<version>.xlsx` beside the syllabus, `<version>` read from
-  the syllabus's field 4 — `1.0` when it is blank.
+  the syllabus's field 4 — `0.1` when it is blank.
 - `<PROGRAM>_TrainingProgramCurriculum_v<version>.xlsx` beside the curriculum,
-  `<version>` read from the curriculum's `**Version:**` line — `1.0` when it
+  `<version>` read from the curriculum's `**Version:**` line — `0.1` when it
   is missing.
 
 ## Steps
@@ -29,8 +29,9 @@ FSA program export curriculum --program-dir "<program_dir>"
 ```
 
 - The version suffix is how a reader of the file, out of reach of its source,
-  knows which revision they hold. Both forms start at `1.0`; bump the source's
-  version when it is revised, or name the file with `-o`.
+  knows which revision they hold. A syllabus and a curriculum both start at
+  `0.1`, and each revision raises the last number; name the file with `-o`
+  only when the user asks.
 - A `.xls` cannot be read: ask the user to save a `.xlsx` copy.
 - Export **edits a copy** of the template: the populated sheets are rewritten
   and every other part is copied through, so logo, classification label, print

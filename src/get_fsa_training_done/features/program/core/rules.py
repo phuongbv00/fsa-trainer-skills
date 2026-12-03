@@ -247,9 +247,11 @@ RULES: tuple[Rule, ...] = (
         "PRG-S16",
         "topic",
         ERROR,
-        "There is exactly one change record, and it is an addition",
-        "A new syllabus has one 'Added' record; more means edits were made "
-        "without versioning them.",
+        "The record of changes opens with one addition, and every later record "
+        "is a modification or deletion at a higher version",
+        "A new syllabus is 0.1 with one 'Added' record; each revision raises the "
+        "version and records what changed. A record that does not raise it means "
+        "an edit was made without versioning it, and the form has five rows.",
     ),
     Rule(
         "PRG-S17",
@@ -273,6 +275,14 @@ RULES: tuple[Rule, ...] = (
         "Every objective code a session cites is defined in the syllabus",
         "A session claiming an objective the topic does not list is either a "
         "typo or a missing objective.",
+    ),
+    Rule(
+        "PRG-S20",
+        "topic",
+        ERROR,
+        "Field 4 is the version of the latest change record",
+        "The exported workbook is named after field 4, so a field that lags the "
+        "record of changes hands out a revision under an older number.",
     ),
     # --- Cross-links -------------------------------------------------------
     Rule(

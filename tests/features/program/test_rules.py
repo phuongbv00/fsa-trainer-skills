@@ -221,15 +221,46 @@ def test_s15_a_section_the_workbook_cannot_hold_is_caught(fired, mini, edit):
     assert "PRG-S15" in fired(mini)
 
 
-def test_s16_more_than_one_change_record_is_caught(fired, mini, edit):
-    edit(
-        mini,
-        DBF,
-        "| 21/08/2026 | Create new | A | Create syllabus | 1.0 |",
-        "| 21/08/2026 | Create new | A | Create syllabus | 1.0 |\n"
-        "| 22/08/2026 | Tweak | M | Fix a typo | 2026.5 |",
-    )
+FIRST_RECORD = "| 21/08/2026 | Create new | A | Create syllabus | 0.1 |"
+
+
+def revise(mini, edit, record: str, field: str = "0.2"):
+    edit(mini, DBF, FIRST_RECORD, FIRST_RECORD + "\n" + record)
+    edit(mini, DBF, "| 4 | **Version** | 0.1 |", f"| 4 | **Version** | {field} |")
+
+
+def test_s16_a_revision_that_raises_the_version_passes(fired, mini, edit):
+    revise(mini, edit, "| 22/08/2026 | Add a lab | M | Session 3 | 0.2 |")
+    assert not {"PRG-S16", "PRG-S20"} & fired(mini)
+
+
+def test_s16_a_second_addition_is_caught(fired, mini, edit):
+    revise(mini, edit, "| 22/08/2026 | Create again | A | Create syllabus | 0.2 |")
     assert "PRG-S16" in fired(mini)
+
+
+def test_s16_a_record_that_does_not_raise_the_version_is_caught(fired, mini, edit):
+    revise(mini, edit, "| 22/08/2026 | Fix a typo | M | Section 6 | 0.1 |", field="0.1")
+    assert "PRG-S16" in fired(mini)
+
+
+def test_s16_more_records_than_the_form_holds_are_caught(fired, mini, edit):
+    records = "\n".join(f"| 2{n}/08/2026 | Edit | M | Section 6 | 0.{n} |" for n in range(2, 7))
+    revise(mini, edit, records, field="0.6")
+    assert "PRG-S16" in fired(mini)
+
+
+def test_s20_field_4_lagging_the_record_is_caught(fired, mini, edit):
+    revise(mini, edit, "| 22/08/2026 | Add a lab | M | Session 3 | 0.2 |", field="0.1")
+    assert "PRG-S20" in fired(mini)
+
+
+def test_bump_raises_the_last_number():
+    from get_fsa_training_done.features.program.core.syllabus import bump
+
+    assert bump("0.1") == "0.2"
+    assert bump("0.9") == "0.10"
+    assert bump("v1.3") == "1.4"
 
 
 def test_s17_a_creator_mismatch_warns(fired, mini):

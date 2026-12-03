@@ -324,13 +324,13 @@ def test_export_leaves_the_shipped_form_untouched(mini):
     assert parts(SYLLABUS_TEMPLATE) == before
 
 
-def test_a_new_syllabus_exports_as_version_1_0(mini):
-    written = (mini / DBF).parent / "AA_FR_TT_DBF_Syllabus_v1.0.xlsx"
+def test_a_new_syllabus_exports_as_version_0_1(mini):
+    written = (mini / DBF).parent / "AA_FR_TT_DBF_Syllabus_v0.1.xlsx"
     assert main(["program", "export", "syllabus", "--syllabus", str(mini / DBF)]) == 0
     assert written.is_file()
 
 
-def test_a_blank_version_means_1_0(mini):
+def test_a_blank_version_means_0_1(mini):
     from get_fsa_training_done.features.program.core import syllabus as syllabus_mod
     from get_fsa_training_done.features.program.core.xlsx.syllabus_layout import (
         FIELD_ROWS,
@@ -339,10 +339,10 @@ def test_a_blank_version_means_1_0(mini):
 
     source = mini / DBF
     source.write_text(
-        source.read_text().replace("| 4 | **Version** | 1.0 |", "| 4 | **Version** |  |")
+        source.read_text().replace("| 4 | **Version** | 0.1 |", "| 4 | **Version** |  |")
     )
-    assert syllabus_mod.parse(source).fields[4] == "1.0"
+    assert syllabus_mod.parse(source).fields[4] == "0.1"
     assert main(["program", "export", "syllabus", "--syllabus", str(source)]) == 0
-    package = XlsxPackage(source.parent / "AA_FR_TT_DBF_Syllabus_v1.0.xlsx")
+    package = XlsxPackage(source.parent / "AA_FR_TT_DBF_Syllabus_v0.1.xlsx")
     sheet = package.sheet("AA_FR_TT_DBF_Syllabus")
-    assert shared_string(package, sheet, f"C{FIELD_ROWS[4]}") == "1.0"
+    assert shared_string(package, sheet, f"C{FIELD_ROWS[4]}") == "0.1"

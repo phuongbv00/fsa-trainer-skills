@@ -107,10 +107,11 @@ One syllabus and the session plan next to it.
 | `PRG-S13` | warning | Quizzes are spread across more than one chapter |
 | `PRG-S14` | warning | An assessment item has a row pattern that can count it |
 | `PRG-S15` | error | The syllabus carries no section the export contract has no cell for |
-| `PRG-S16` | error | There is exactly one change record, and it is an addition |
+| `PRG-S16` | error | The record of changes opens with one addition, and every later record is a modification or deletion at a higher version |
 | `PRG-S17` | warning | Authorship matches the declared creator |
 | `PRG-S18` | error | Course objectives and the topic outline are present |
 | `PRG-S19` | warning | Every objective code a session cites is defined in the syllabus |
+| `PRG-S20` | error | Field 4 is the version of the latest change record |
 
 ### `PRG-S01` — The session plan has the fixed ScheduleDetail header
 
@@ -172,9 +173,9 @@ An item nothing can match is never checked against the plan, so its count is tak
 
 An unsupported section is dropped silently on export, so the delivered workbook says less than the source document.
 
-### `PRG-S16` — There is exactly one change record, and it is an addition
+### `PRG-S16` — The record of changes opens with one addition, and every later record is a modification or deletion at a higher version
 
-A new syllabus has one 'Added' record; more means edits were made without versioning them.
+A new syllabus is 0.1 with one 'Added' record; each revision raises the version and records what changed. A record that does not raise it means an edit was made without versioning it, and the form has five rows.
 
 ### `PRG-S17` — Authorship matches the declared creator
 
@@ -187,6 +188,10 @@ They are the syllabus's substance, and the workbook has cells for both.
 ### `PRG-S19` — Every objective code a session cites is defined in the syllabus
 
 A session claiming an objective the topic does not list is either a typo or a missing objective.
+
+### `PRG-S20` — Field 4 is the version of the latest change record
+
+The exported workbook is named after field 4, so a field that lags the record of changes hands out a revision under an older number.
 
 
 ## Cross-links
@@ -223,4 +228,4 @@ A code says FR while the audience says something else means one of them was copi
 
 ---
 
-36 rules: 28 errors, 8 warnings.
+37 rules: 29 errors, 8 warnings.

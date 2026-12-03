@@ -52,7 +52,7 @@ gftd program verify --program-dir ./docs/HN_FR_JSKS_JAVA_WEB
 gftd program verify --program-dir . --topic HN_FR_JSKS_DBF --json
 ```
 
-36 rules across three scopes — `PRG-P*` the programme files, `PRG-S*` one topic,
+37 rules across three scopes — `PRG-P*` the programme files, `PRG-S*` one topic,
 `PRG-X*` the links between them. Every finding carries its rule id, and
 [`references/program/rules.md`](../payload/get-fsa-training-done/references/program/rules.md) is
 **generated** from `core/rules.py` so the prose cannot promise a constraint the
@@ -88,8 +88,10 @@ gftd program export curriculum --program-dir <dir>                 # -> <PROGRAM
 ```
 
 Both verify first and refuse sources that do not reconcile. The output is named
-after the version its source declares — a syllabus's field 4, the curriculum's
-`**Version:**` line — and either reads as `1.0` when the source gives none.
+after the version its source declares — a syllabus's field 4 (`0.1` when
+blank, raised by each revision and held to its record of changes by `PRG-S16`
+and `PRG-S20`), the curriculum's `**Version:**` line (`0.1` when missing, raised by each
+revision).
 
 Both vendor forms are the customer's property and ship with the skill, in
 `templates/`, by the owner's choice; `--template` takes a revised `.xlsx` copy

@@ -32,10 +32,28 @@ AUTHOR_HEADING = "## Author and Rec of Changes"
 AUTHORSHIP_HEADING = "### AUTHORSHIP"
 CHANGES_HEADING = "### RECORD OF CHANGES"
 
-#: Field 4. A new syllabus is version 1.0 — it carries one change record
-#: (PRG-S16) — so a blank field means 1.0, in the workbook and its file name.
+#: Field 4. A new syllabus is version 0.1, with one 'A' change record; each
+#: revision raises the last number and adds a record (PRG-S16, PRG-S20). A
+#: blank field means 0.1, in the workbook and its file name.
 VERSION_FIELD = 4
-DEFAULT_VERSION = "1.0"
+DEFAULT_VERSION = "0.1"
+
+
+def version_key(version: str) -> tuple[int, ...] | None:
+    """`0.2` -> (0, 2); None when it is not dot-separated numbers."""
+    parts = version.strip().removeprefix("v").removeprefix("V").split(".")
+    if not all(part.isdigit() for part in parts):
+        return None
+    return tuple(int(part) for part in parts)
+
+
+def bump(version: str) -> str:
+    """The next version: the last number raised by one (0.1 -> 0.2, 0.9 -> 0.10)."""
+    key = version_key(version)
+    if key is None:
+        raise ValueError(f"not a version: {version!r}")
+    return ".".join(str(n) for n in (*key[:-1], key[-1] + 1))
+
 
 OUTCOMES_LEAD = "After completing the topic, trainees will be able to:"
 

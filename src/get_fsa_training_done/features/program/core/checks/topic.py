@@ -8,7 +8,15 @@ from get_fsa_training_done.features.common.findings import Report
 
 from .. import contracts as contracts_mod
 from ..schedule import DELIVERY_TYPES, SCHEDULE_HEADER, TRAINING_FORMAT
-from ..syllabus import FORBIDDEN_FOOTER, FORBIDDEN_SECTIONS, PASS_CRITERIA, Syllabus
+from ..syllabus import (
+    FORBIDDEN_FOOTER,
+    FORBIDDEN_SECTIONS,
+    PASS_CRITERIA,
+    VERSION_FIELD,
+    Syllabus,
+    version_key,
+)
+from ..xlsx.syllabus_layout import CHANGE_FIRST_ROW, CHANGE_LAST_ROW
 from . import as_number
 
 #: Rounding slack on a percentage share. The shares are written to two decimal
@@ -94,15 +102,48 @@ def _substance(syllabus: Syllabus, report: Report, where: str) -> None:
         report.error("PRG-S18", where, "no topic outline")
 
 
-def _authorship(syllabus: Syllabus, report: Report, where: str, *, creator: dict) -> None:
-    if len(syllabus.changes) != 1 or syllabus.changes[0].action != "A":
-        actions = [c.action for c in syllabus.changes]
+def _changes(syllabus: Syllabus, report: Report, where: str) -> None:
+    changes = syllabus.changes
+    if not changes:
+        report.error("PRG-S16", where, "no change record; a new syllabus has one 'A' record")
+        return
+    actions = [change.action for change in changes]
+    if actions[0] != "A" or "A" in actions[1:]:
         report.error(
             "PRG-S16",
             where,
-            f"expected one 'A' change record, found {len(syllabus.changes)}"
-            + (f" ({', '.join(actions)})" if actions else ""),
+            f"the first record must be the only 'A', found {', '.join(actions)}",
         )
+    for change in changes[1:]:
+        if change.action not in ("M", "D"):
+            report.error("PRG-S16", where, f"record action {change.action!r} is not M or D")
+    rows = CHANGE_LAST_ROW - CHANGE_FIRST_ROW + 1
+    if len(changes) > rows:
+        report.error("PRG-S16", where, f"{len(changes)} change records; the form holds {rows}")
+    previous = None
+    for change in changes:
+        key = version_key(change.version)
+        if key is None:
+            report.error("PRG-S16", where, f"version {change.version!r} is not a number like 0.2")
+            return
+        if previous is not None and key <= previous[1]:
+            report.error(
+                "PRG-S16",
+                where,
+                f"record {change.version} does not raise the version above {previous[0]}",
+            )
+        previous = (change.version, key)
+    declared = syllabus.fields.get(VERSION_FIELD, "")
+    if version_key(declared) != previous[1]:
+        report.error(
+            "PRG-S20",
+            where,
+            f"field 4 says {declared}, but the latest change record is {previous[0]}",
+        )
+
+
+def _authorship(syllabus: Syllabus, report: Report, where: str, *, creator: dict) -> None:
+    _changes(syllabus, report, where)
     declared = syllabus.author("Creator")
     expected_name = creator.get("name")
     if expected_name and (declared is None or declared.name != expected_name):

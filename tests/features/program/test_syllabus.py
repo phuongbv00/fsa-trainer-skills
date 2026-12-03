@@ -21,7 +21,7 @@ SYLLABUS = """# AA_FR_TT_DBF — Database Foundations
 | 1 | **Technical Group** | Common |
 | 2 | **Topic Name** | Database Foundations |
 | 3 | **Topic Code** | `AA_FR_TT_DBF` |
-| 4 | **Version** | 1.0 |
+| 4 | **Version** | 0.1 |
 | 5 | **Training Audience** | Fresher — TT track |
 
 ### 6. Course Objectives
@@ -99,7 +99,7 @@ After completing the topic, trainees will be able to:
 
 | Date | Changes | A*, M, D | Contents | Version |
 |---|---|:---:|---|---:|
-| 21/08/2026 | Create new | A | Create syllabus | 1.0 |
+| 21/08/2026 | Create new | A | Create syllabus | 0.1 |
 """
 
 

@@ -47,8 +47,17 @@ verifier treats them as errors).
   own days and objectives.
 - **Course objectives are yours.** Write the topic's learning outcomes; the
   template's sample rows are format, not content.
-- **Version `1.0`.** A new syllabus is version `1.0`: field 4 and its one
-  change record (`Create new`) both say so. A blank field 4 is read as `1.0`.
+- **Version `0.1`.** A new syllabus is version `0.1`: field 4 and its one
+  change record (`Create new`, `A`) both say so. A blank field 4 is read as
+  `0.1`.
+- **Revising one bumps it.** Any edit to an existing syllabus or its session
+  plan raises the last number of the version (`0.1` → `0.2`, `0.9` → `0.10`):
+  add a record of changes row — date, what changed, `M` (or `D` for a
+  removal), the section or session it touched, the new version — and set
+  field 4 to the same version. Never edit the `A` row or reuse a version;
+  `verify` holds both (`PRG-S16`, `PRG-S20`). The form has five rows of
+  history, so a sixth revision is refused: ask the user which records to fold
+  together.
 - Training format is `Blended` throughout.
 
 ### 3. Derive section 8

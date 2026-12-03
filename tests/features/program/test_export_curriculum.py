@@ -51,7 +51,7 @@ def export(program_dir, *extra) -> int:
 @pytest.fixture
 def exported(mini):
     assert export(mini) == 0
-    return mini / "curriculum" / "AA_FR_TT_DEMO_TrainingProgramCurriculum_v1.0.xlsx"
+    return mini / "curriculum" / "AA_FR_TT_DEMO_TrainingProgramCurriculum_v0.1.xlsx"
 
 
 def test_the_template_ships_with_the_skill():
@@ -138,10 +138,10 @@ def test_master_marks(exported):
     assert text(package, "Master Schedule", "B8") == "Notes:"
 
 
-def test_a_missing_version_means_1_0(mini, edit):
-    edit(mini, CURRICULUM, "**Version:** 1.0\n", "")
+def test_a_missing_version_means_0_1(mini, edit):
+    edit(mini, CURRICULUM, "**Version:** 0.1\n", "")
     assert export(mini) == 0
-    assert (mini / "curriculum" / "AA_FR_TT_DEMO_TrainingProgramCurriculum_v1.0.xlsx").is_file()
+    assert (mini / "curriculum" / "AA_FR_TT_DEMO_TrainingProgramCurriculum_v0.1.xlsx").is_file()
 
 
 def test_out_overrides_the_name(mini, tmp_path):
