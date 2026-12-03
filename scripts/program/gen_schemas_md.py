@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
-from get_fsa_training_done.features.program.core import schedule as S  # noqa: E402
+from get_fsa_training_done.features.program.core import forms  # noqa: E402
 from get_fsa_training_done.features.program.core import schemas as SC  # noqa: E402
 
 TARGET = (
@@ -75,14 +75,20 @@ def render() -> str:
                 "Then one column per module code, in the order the module table "
                 "lists them; the cell reads `x` where the outcome is delivered.\n"
             )
-    lines.append("\n## Delivery types\n")
+    lines.append("\n## Delivery types and training formats\n")
     lines.append(
-        "A closed list. It is also the row order of a syllabus's Time Allocation "
-        "table, which the workbook writes as a fixed block.\n"
+        "Closed lists, set by the syllabus's form. Each list is also the row order "
+        "of that form's Time Allocation table, which the workbook writes as a "
+        "fixed block.\n"
     )
-    for delivery_type in S.DELIVERY_TYPES:
-        lines.append(f"- `{delivery_type}`")
-    lines.append(f"\nEvery session-plan row uses `{S.TRAINING_FORMAT}` as its training format.\n")
+    for form in forms.FORMS:
+        levels = ", ".join(f"`{level}`" for level in form.levels)
+        lines.append(f"### The {form.key} form ({levels})\n")
+        for delivery_type in form.delivery_types:
+            lines.append(f"- `{delivery_type}`")
+        names = [f"`{name}`" for name in form.training_formats]
+        formats = names[0] if len(names) == 1 else "one of " + ", ".join(names)
+        lines.append(f"\nEvery session-plan row uses {formats} as its training format.\n")
     return "\n".join(lines)
 
 

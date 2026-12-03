@@ -8,20 +8,16 @@ rows, which is why they are derived rather than typed.
 
 from __future__ import annotations
 
-#: Closed list, and the row order of the syllabus's Time Allocation table. The
-#: vendor workbook writes these as a fixed block, so both the set and the order
-#: are part of the contract.
-DELIVERY_TYPES = (
-    "Concept/Lecture",
-    "Assignment/Lab",
-    "Guides/Review",
-    "Seminar/Workshop",
-    "Class Meeting",
-    "Test/Quiz",
-    "Exam",
-)
+from . import forms
 
-TRAINING_FORMAT = "Blended"
+#: The fresher form's closed list, in the row order of its Time Allocation
+#: table. The senior form adds Self-learning and orders them its own way; both
+#: lists live in `forms.py`, and a check reads the one its syllabus's form uses.
+DELIVERY_TYPES = forms.FRESHER_DELIVERY_TYPES
+
+#: The fresher form's training format. The senior form takes one of
+#: `forms.SENIOR.training_formats` per row instead.
+TRAINING_FORMAT = forms.FRESHER.training_formats[0]
 
 #: Fixed and case-sensitive: these become the workbook's column headers.
 SCHEDULE_HEADER = (

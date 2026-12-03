@@ -66,9 +66,11 @@ Unit,Training Unit/Chapter,Session,Content,Learning Objectives,Delivery Type,Dur
 ```
 
 
-## Delivery types
+## Delivery types and training formats
 
-A closed list. It is also the row order of a syllabus's Time Allocation table, which the workbook writes as a fixed block.
+Closed lists, set by the syllabus's form. Each list is also the row order of that form's Time Allocation table, which the workbook writes as a fixed block.
+
+### The fresher form (`CPL`, `FR`)
 
 - `Concept/Lecture`
 - `Assignment/Lab`
@@ -79,3 +81,16 @@ A closed list. It is also the row order of a syllabus's Time Allocation table, w
 - `Exam`
 
 Every session-plan row uses `Blended` as its training format.
+
+### The senior form (`UP_SKILL`, `RE_SKILL`)
+
+- `Concept/Lecture`
+- `Self-learning`
+- `Seminar/Workshop`
+- `Class Meeting`
+- `Assignment/Lab`
+- `Guides/Review`
+- `Test/Quiz`
+- `Exam`
+
+Every session-plan row uses one of `Online`, `Offline`, `Virtual`, `Hybrid` as its training format.

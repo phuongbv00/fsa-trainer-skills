@@ -9,7 +9,7 @@ must reach the CLI it names.
 
 from __future__ import annotations
 
-from get_fsa_training_done.features.program.core import rules, schedule
+from get_fsa_training_done.features.program.core import forms, rules, schedule
 from get_fsa_training_done.skill import SKILL
 
 FEATURE = SKILL.payload_dir / "references" / "program"
@@ -36,7 +36,9 @@ def test_every_rule_id_appears_in_the_generated_reference():
 
 def test_every_delivery_type_is_documented():
     text = payload_text("schemas.md")
-    assert [t for t in schedule.DELIVERY_TYPES if f"`{t}`" not in text] == []
+    assert [t for t in forms.ALL_DELIVERY_TYPES if f"`{t}`" not in text] == []
+    for form in forms.FORMS:
+        assert [f for f in form.training_formats if f"`{f}`" not in text] == []
 
 
 def test_the_schedule_header_is_documented_verbatim():

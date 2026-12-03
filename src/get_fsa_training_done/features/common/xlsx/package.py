@@ -22,6 +22,7 @@ from xml.sax.saxutils import escape
 from get_fsa_training_done.errors import UsageError
 
 from .sheetxml import Sheet
+from .xmlns import serialize
 
 CONTENT_TYPES = "[Content_Types].xml"
 WORKBOOK = "xl/workbook.xml"
@@ -85,7 +86,7 @@ class XlsxPackage:
         for override in root.findall(f"{{{TYPES}}}Override"):
             if override.get("PartName") == target:
                 root.remove(override)
-        self.parts[CONTENT_TYPES] = ET.tostring(root, encoding="UTF-8", xml_declaration=True)
+        self.parts[CONTENT_TYPES] = serialize(root, self.parts[CONTENT_TYPES])
 
     def _drop_relationship(self, name: str) -> None:
         for rels_name in list(self.parts):
@@ -101,7 +102,7 @@ class XlsxPackage:
                     root.remove(relationship)
                     changed = True
             if changed:
-                self.parts[rels_name] = ET.tostring(root, encoding="UTF-8", xml_declaration=True)
+                self.parts[rels_name] = serialize(root, self.parts[rels_name])
 
     def shared_strings(self) -> list[str]:
         """The shared-string table, read only.
@@ -180,7 +181,7 @@ class XlsxPackage:
             raise UsageError(f"{self.path.name} has no sheet named {old!r}")
         for defined in root.findall(f"{{{MAIN}}}definedNames/{{{MAIN}}}definedName"):
             defined.text = _requote(defined.text or "", old, new)
-        self.parts[WORKBOOK] = ET.tostring(root, encoding="UTF-8", xml_declaration=True)
+        self.parts[WORKBOOK] = serialize(root, self.parts[WORKBOOK])
 
         # A worksheet is matched as raw XML, where the template's `<Topic Code>`
         # is spelled `&lt;Topic Code&gt;` — matching the bare name misses the
@@ -224,7 +225,7 @@ class XlsxPackage:
                     defined.set("localSheetId", str(index - 1))
             if len(defined_names) == 0:
                 root.remove(defined_names)
-        self.parts[WORKBOOK] = ET.tostring(root, encoding="UTF-8", xml_declaration=True)
+        self.parts[WORKBOOK] = serialize(root, self.parts[WORKBOOK])
 
         rels_part = f"xl/worksheets/_rels/{posixpath.basename(part)}.rels"
         self.delete(part)
@@ -255,7 +256,7 @@ class XlsxPackage:
                 defined.text = f"'{name}'!{absolute}"
                 changed = True
         if changed:
-            self.parts[WORKBOOK] = ET.tostring(root, encoding="UTF-8", xml_declaration=True)
+            self.parts[WORKBOOK] = serialize(root, self.parts[WORKBOOK])
 
     # -- recalculation -----------------------------------------------------
 
@@ -271,7 +272,16 @@ class XlsxPackage:
         if calc is None:
             calc = ET.SubElement(root, f"{{{MAIN}}}calcPr")
         calc.set("fullCalcOnLoad", "1")
-        self.parts[WORKBOOK] = ET.tostring(root, encoding="UTF-8", xml_declaration=True)
+        self.parts[WORKBOOK] = serialize(root, self.parts[WORKBOOK])
+
+    def automatic_calculation(self) -> None:
+        """Clear a template's manual calculation mode, so its formulas follow edits."""
+        root = ET.fromstring(self.parts[WORKBOOK])
+        calc = root.find(f"{{{MAIN}}}calcPr")
+        if calc is not None and calc.get("calcMode") == "manual":
+            del calc.attrib["calcMode"]
+            calc.attrib.pop("calcCompleted", None)
+            self.parts[WORKBOOK] = serialize(root, self.parts[WORKBOOK])
 
     def drop_calc_chain(self) -> None:
         """A chain naming cells whose formulas changed makes Excel report the

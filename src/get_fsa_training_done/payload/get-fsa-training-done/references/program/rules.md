@@ -94,7 +94,7 @@ One syllabus and the session plan next to it.
 |---|---|---|
 | `PRG-S01` | error | The session plan has the fixed ScheduleDetail header |
 | `PRG-S02` | error | The syllabus code matches its filename and its Topic Code field |
-| `PRG-S03` | error | Every row uses a known delivery type and the Blended training format |
+| `PRG-S03` | error | Every row uses a delivery type and a training format its form allows |
 | `PRG-S04` | error | Session and duration are numeric |
 | `PRG-S05` | error | Total minutes equal the declared days times the length of a training day |
 | `PRG-S06` | error | No session runs longer than a training day |
@@ -111,7 +111,12 @@ One syllabus and the session plan next to it.
 | `PRG-S17` | warning | Authorship matches the declared creator |
 | `PRG-S18` | error | Course objectives and the topic outline are present |
 | `PRG-S19` | warning | Every objective code a session cites is defined in the syllabus |
-| `PRG-S20` | error | Field 4 is the version of the latest change record |
+| `PRG-S20` | error | The Version field is the version of the latest change record |
+| `PRG-S21` | error | The syllabus is written on the form its code's level calls for |
+| `PRG-S22` | error | Senior form: one primary skill, at most four secondary, each with a level and job outputs |
+| `PRG-S23` | error | Senior form: every learning outcome has a citable code, a Bloom level and a current or future need |
+| `PRG-S24` | warning | Senior form: about 70% of the time on outcomes serves current needs |
+| `PRG-S25` | error | Senior form: the topic outline lists units for every skill, and only for those skills |
 
 ### `PRG-S01` — The session plan has the fixed ScheduleDetail header
 
@@ -121,9 +126,9 @@ The nine columns are written straight into the workbook, by position.
 
 Three statements of one identity; when they disagree the pair cannot be matched to its module.
 
-### `PRG-S03` — Every row uses a known delivery type and the Blended training format
+### `PRG-S03` — Every row uses a delivery type and a training format its form allows
 
-Both are closed vocabularies the workbook validates against.
+Both are closed vocabularies the workbook validates against: the fresher form takes Blended and seven delivery types; the senior form takes Online, Offline, Virtual or Hybrid, and adds Self-learning.
 
 ### `PRG-S04` — Session and duration are numeric
 
@@ -175,7 +180,7 @@ An unsupported section is dropped silently on export, so the delivered workbook 
 
 ### `PRG-S16` — The record of changes opens with one addition, and every later record is a modification or deletion at a higher version
 
-A new syllabus is 0.1 with one 'Added' record; each revision raises the version and records what changed. A record that does not raise it means an edit was made without versioning it, and the form has five rows.
+A new syllabus is 0.1 with one 'Added' record; each revision raises the version and records what changed. A record that does not raise it means an edit was made without versioning it, and the form holds five records (seven on the senior form).
 
 ### `PRG-S17` — Authorship matches the declared creator
 
@@ -189,9 +194,29 @@ They are the syllabus's substance, and the workbook has cells for both.
 
 A session claiming an objective the topic does not list is either a typo or a missing objective.
 
-### `PRG-S20` — Field 4 is the version of the latest change record
+### `PRG-S20` — The Version field is the version of the latest change record
 
-The exported workbook is named after field 4, so a field that lags the record of changes hands out a revision under an older number.
+The exported workbook is named after the Version field, so one that lags the record of changes hands out a revision under an older number.
+
+### `PRG-S21` — The syllabus is written on the form its code's level calls for
+
+FR and CPL topics use the fresher form, UP_SKILL and RE_SKILL topics the senior one. A syllabus on the other form exports into a workbook the customer does not expect, with half its sections missing.
+
+### `PRG-S22` — Senior form: one primary skill, at most four secondary, each with a level and job outputs
+
+The form's own guideline, and its five skill rows. A skill without a level or job outputs says nothing a manager can check after the course.
+
+### `PRG-S23` — Senior form: every learning outcome has a citable code, a Bloom level and a current or future need
+
+Sessions cite the codes, the workbook sums current against future time from the need column, and the form holds twelve outcomes.
+
+### `PRG-S24` — Senior form: about 70% of the time on outcomes serves current needs
+
+The form's guideline is 70% current, 30% future. Advisory, because a topic aimed at the next job level may lean further forward.
+
+### `PRG-S25` — Senior form: the topic outline lists units for every skill, and only for those skills
+
+The outline is organised by skill. A skill with no units is never taught, and an outline row for a skill the topic does not claim is a copy from another syllabus.
 
 
 ## Cross-links
@@ -228,4 +253,4 @@ A code says FR while the audience says something else means one of them was copi
 
 ---
 
-37 rules: 29 errors, 8 warnings.
+42 rules: 33 errors, 9 warnings.

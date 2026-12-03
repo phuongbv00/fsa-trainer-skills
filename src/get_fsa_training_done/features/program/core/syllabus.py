@@ -14,28 +14,31 @@ from pathlib import Path
 
 from get_fsa_training_done.errors import UsageError
 
+from . import forms
+from .forms import Form
 from .mdtable import rows_after_header, section
-from .schedule import DELIVERY_TYPES
 
 H1 = re.compile(r"^# ([A-Za-z0-9_]+) — (.+)$", re.MULTILINE)
 DAYS = re.compile(r"^\*\*Days:\*\* (\d+)$", re.MULTILINE)
 
-#: Literal section headings, in the order the export contract fixes them.
+#: Literal section headings, in the order the export contract fixes them. The
+#: numbered ones are the fresher form's; `forms.SENIOR` numbers its own.
 FIELDS_HEADING = "## Syllabus"
-OBJECTIVES_HEADING = "### 6. Course Objectives"
-OUTLINE_HEADING = "### 7. Topic Outline"
-TIME_HEADING = "### 8. Time Allocation"
-MATERIALS_HEADING = "### 9. Training Materials & Environments"
-ASSESSMENT_HEADING = "### 10. Assessment Scheme"
-DELIVERY_HEADING = "### 11. Training Delivery Principles"
+OBJECTIVES_HEADING = forms.FRESHER.objectives_heading
+OUTLINE_HEADING = forms.FRESHER.outline_heading
+TIME_HEADING = forms.FRESHER.time_heading
+MATERIALS_HEADING = forms.FRESHER.materials_heading
+ASSESSMENT_HEADING = forms.FRESHER.assessment_heading
+DELIVERY_HEADING = forms.FRESHER.delivery_heading
 AUTHOR_HEADING = "## Author and Rec of Changes"
 AUTHORSHIP_HEADING = "### AUTHORSHIP"
 CHANGES_HEADING = "### RECORD OF CHANGES"
 
-#: Field 4. A new syllabus is version 0.1, with one 'A' change record; each
-#: revision raises the last number and adds a record (PRG-S16, PRG-S20). A
-#: blank field means 0.1, in the workbook and its file name.
-VERSION_FIELD = 4
+#: The version field (4 on the fresher form, 3 on the senior one). A new
+#: syllabus is version 0.1, with one 'A' change record; each revision raises the
+#: last number and adds a record (PRG-S16, PRG-S20). A blank field means 0.1, in
+#: the workbook and its file name.
+VERSION_FIELD = forms.FRESHER.version_field
 DEFAULT_VERSION = "0.1"
 
 
@@ -70,6 +73,32 @@ class Objective:
     name: str
     code: str
     description: str
+
+
+@dataclass(frozen=True)
+class Skill:
+    """A skill the senior form's topic builds, from the FSA skill taxonomy."""
+
+    name: str
+    level: str
+    priority: str
+    job_outputs: str
+
+
+@dataclass(frozen=True)
+class LearningOutcome:
+    code: str
+    outcome: str
+    bloom: str
+    balance: str
+
+
+@dataclass(frozen=True)
+class OutlineRow:
+    """One skill of the senior form's outline, and the units that teach it."""
+
+    skill: str
+    units: str
 
 
 @dataclass(frozen=True)
@@ -123,11 +152,26 @@ class Syllabus:
     authors: tuple[Author, ...]
     changes: tuple[Change, ...]
 
-    #: Prose between the section 6 heading and the objectives table.
+    #: Prose between the Course Objectives heading and its first table.
     objectives_lead: str = ""
+    form: Form = forms.FRESHER
+    #: The senior form's parts; empty on a fresher syllabus.
+    skills: tuple[Skill, ...] = ()
+    learning_outcomes: tuple[LearningOutcome, ...] = ()
+    outline_rows: tuple[OutlineRow, ...] = ()
 
     def objectives_intro(self) -> str:
         return self.objectives_lead
+
+    @property
+    def version(self) -> str:
+        return self.fields.get(self.form.version_field, "")
+
+    def objective_codes(self) -> set[str]:
+        """The codes a session may cite: outcome standards, or learning outcomes."""
+        if self.form is forms.SENIOR:
+            return {outcome.code for outcome in self.learning_outcomes if outcome.code}
+        return {objective.code for objective in self.objectives if objective.code}
 
     def shares(self) -> dict[str, float]:
         return {row.delivery_type: row.share for row in self.time_rows}
@@ -146,56 +190,92 @@ def _number(value: str) -> float | None:
         return None
 
 
+def cell_text(value: str) -> str:
+    """A Markdown cell as the workbook shows it: `<br>` is a line break."""
+    return re.sub(r"\s*<br\s*/?>\s*", "\n", value).strip()
+
+
 def parse(path: Path) -> Syllabus:
     if not path.is_file():
         raise UsageError(f"syllabus not found: {path}")
     text = path.read_text(encoding="utf-8")
 
     heading = H1.search(text)
-    fields_text = section(text, FIELDS_HEADING, OBJECTIVES_HEADING)
+    code = heading.group(1) if heading else path.stem.removesuffix("_Syllabus")
+    form = forms.resolve(code, text)
+
+    fields_text = section(text, FIELDS_HEADING, form.objectives_heading)
     fields = {
         int(row[0]): row[2]
         for row in rows_after_header(fields_text, ["#", "Field", "Value"])
         if len(row) >= 3 and row[0].isdigit()
     }
-    if not fields.get(VERSION_FIELD, "").strip():
-        fields[VERSION_FIELD] = DEFAULT_VERSION
+    if not fields.get(form.version_field, "").strip():
+        fields[form.version_field] = DEFAULT_VERSION
 
-    objectives_text = section(text, OBJECTIVES_HEADING, OUTLINE_HEADING)
-    objectives_lead = objectives_text.split("| Name |")[0].strip()
-    objectives = tuple(
-        Objective(name=row[0], code=row[1], description=row[2])
-        for row in rows_after_header(objectives_text, ["Name", "Code", "Description"])
-        if len(row) >= 3 and row[0]
-    )
+    objectives_text = section(text, form.objectives_heading, form.outline_heading)
+    objectives_lead = objectives_text.split("\n|")[0].strip() if "|" in objectives_text else ""
+    if objectives_lead.startswith("|"):
+        objectives_lead = ""
+    objectives: tuple[Objective, ...] = ()
     outcomes: tuple[str, ...] = ()
-    if OUTCOMES_LEAD in objectives_text:
-        tail = objectives_text[objectives_text.index(OUTCOMES_LEAD) :]
-        outcomes = tuple(line[2:].strip() for line in tail.splitlines() if line.startswith("- "))
+    skills: tuple[Skill, ...] = ()
+    learning_outcomes: tuple[LearningOutcome, ...] = ()
+    outline_rows: tuple[OutlineRow, ...] = ()
 
-    outline_text = section(text, OUTLINE_HEADING, TIME_HEADING)
-    outline = tuple(
-        match.group(1).strip()
-        for match in (re.match(r"^\d+\.\s+(.+)$", line) for line in outline_text.splitlines())
-        if match
-    )
+    outline_text = section(text, form.outline_heading, form.time_heading)
+    if form is forms.SENIOR:
+        skills = tuple(
+            Skill(name=row[0], level=row[1], priority=row[2], job_outputs=row[3])
+            for row in _table(objectives_text, ["Skill", "Level", "Priority", "Job Outputs"])
+            if len(row) >= 4 and row[0]
+        )
+        learning_outcomes = tuple(
+            LearningOutcome(code=row[0], outcome=row[1], bloom=row[2], balance=row[3])
+            for row in _table(
+                objectives_text, ["Code", "Learning Outcome", "Bloom Level", "Balance"]
+            )
+            if len(row) >= 4 and row[0]
+        )
+        outline_rows = tuple(
+            OutlineRow(skill=row[0], units=row[1])
+            for row in _table(outline_text, ["Skill", "Units"])
+            if len(row) >= 2 and row[0]
+        )
+        outline = tuple(row.skill for row in outline_rows)
+    else:
+        objectives = tuple(
+            Objective(name=row[0], code=row[1], description=row[2])
+            for row in rows_after_header(objectives_text, ["Name", "Code", "Description"])
+            if len(row) >= 3 and row[0]
+        )
+        if OUTCOMES_LEAD in objectives_text:
+            tail = objectives_text[objectives_text.index(OUTCOMES_LEAD) :]
+            outcomes = tuple(
+                line[2:].strip() for line in tail.splitlines() if line.startswith("- ")
+            )
+        outline = tuple(
+            match.group(1).strip()
+            for match in (re.match(r"^\d+\.\s+(.+)$", line) for line in outline_text.splitlines())
+            if match
+        )
 
-    time_text = section(text, TIME_HEADING, MATERIALS_HEADING)
+    time_text = section(text, form.time_heading, form.materials_heading)
     days_match = DAYS.search(time_text)
     time_rows = tuple(
         TimeRow(delivery_type=row[0], share=_number(row[1]) or 0.0)
         for row in rows_after_header(time_text, ["Delivery Type", "Share"])
-        if len(row) >= 2 and row[0] in DELIVERY_TYPES
+        if len(row) >= 2 and row[0] in form.delivery_types
     )
 
-    materials_text = section(text, MATERIALS_HEADING, ASSESSMENT_HEADING)
+    materials_text = section(text, form.materials_heading, form.assessment_heading)
     materials = {
         row[0]: row[1]
         for row in rows_after_header(materials_text, ["Item", "Value"])
         if len(row) >= 2 and row[0]
     }
 
-    assessment_text = section(text, ASSESSMENT_HEADING, DELIVERY_HEADING)
+    assessment_text = section(text, form.assessment_heading, form.delivery_heading)
     assessments = tuple(
         AssessmentItem(
             item=row[0],
@@ -207,7 +287,7 @@ def parse(path: Path) -> Syllabus:
         if len(row) >= 3 and row[0]
     )
 
-    delivery_text = section(text, DELIVERY_HEADING, AUTHOR_HEADING)
+    delivery_text = section(text, form.delivery_heading, AUTHOR_HEADING)
     delivery = {
         row[0]: row[1]
         for row in rows_after_header(delivery_text, ["Item", "Value"])
@@ -248,7 +328,24 @@ def parse(path: Path) -> Syllabus:
         delivery=delivery,
         authors=authors,
         changes=changes,
+        form=form,
+        skills=skills,
+        learning_outcomes=learning_outcomes,
+        outline_rows=outline_rows,
     )
+
+
+def _table(text: str, header: list[str]) -> list[list[str]]:
+    """The rows of the table under `header`, stopping at the next table.
+
+    The senior form's objectives section holds two tables back to back, and
+    `rows_after_header` alone would read the second one's rows into the first.
+    """
+    rows = rows_after_header(text, header)
+    for index, row in enumerate(rows):
+        if row and row[0] in {"Skill", "Code"} and row[: len(header)] != header:
+            return rows[:index]
+    return rows
 
 
 __all__ = [
@@ -258,8 +355,12 @@ __all__ = [
     "AssessmentItem",
     "Author",
     "Change",
+    "LearningOutcome",
     "Objective",
+    "OutlineRow",
+    "Skill",
     "Syllabus",
     "TimeRow",
+    "cell_text",
     "parse",
 ]

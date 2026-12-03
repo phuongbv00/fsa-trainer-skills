@@ -12,21 +12,38 @@ import re
 
 from . import dom, i18n
 
-OUTLINE_HEADING = "### 7. Topic Outline"
-TIME_HEADING = "### 8. Time Allocation"
+
+def section(syllabus_text: str, title: str) -> str:
+    """A numbered section's body, whichever form numbers it.
+
+    The fresher form has `### 7. Topic Outline`, the senior form `### 8.`; the
+    section runs to the next heading of its level.
+    """
+    match = re.search(rf"^### \d+\. {re.escape(title)}\s*$", syllabus_text, re.MULTILINE)
+    if match is None:
+        return ""
+    rest = syllabus_text[match.end() :]
+    end = re.search(r"^#{2,3} ", rest, re.MULTILINE)
+    return rest[: end.start()] if end else rest
 
 
 def outline_items(syllabus_text: str) -> list[str]:
-    start = syllabus_text.find(OUTLINE_HEADING)
-    if start < 0:
-        return []
-    end = syllabus_text.find(TIME_HEADING, start)
-    body = syllabus_text[start : end if end > 0 else None]
-    return [
+    """The outline's items: a numbered list (fresher form), or each unit of the
+    skill-by-skill table (senior form), whose cells separate units with `<br>`."""
+    body = section(syllabus_text, "Topic Outline")
+    items = [
         match.group(1).strip()
         for match in (re.match(r"^\d+\.\s+(.+)$", line) for line in body.splitlines())
         if match
     ]
+    if items:
+        return items
+    for line in body.splitlines():
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if len(cells) < 2 or cells[0] in {"Skill", ""} or set(cells[0]) <= set("-: "):
+            continue
+        items += [unit.strip() for unit in re.split(r"<br\s*/?>", cells[1]) if unit.strip()]
+    return items
 
 
 MAP_SECTION = re.compile(

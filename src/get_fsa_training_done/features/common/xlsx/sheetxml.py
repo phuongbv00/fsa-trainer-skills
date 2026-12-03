@@ -22,6 +22,7 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 
 from . import refs
+from .xmlns import serialize
 
 MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 ET.register_namespace("", MAIN)
@@ -47,6 +48,7 @@ class Sheet:
 
     def __init__(self, data: bytes) -> None:
         self.root = ET.fromstring(data)
+        self._original = data
 
     # -- structure ---------------------------------------------------------
 
@@ -309,7 +311,7 @@ class Sheet:
         ]
 
     def to_bytes(self) -> bytes:
-        return ET.tostring(self.root, encoding="UTF-8", xml_declaration=True)
+        return serialize(self.root, self._original)
 
 
 __all__ = ["MAIN", "RowFormat", "Sheet", "q"]

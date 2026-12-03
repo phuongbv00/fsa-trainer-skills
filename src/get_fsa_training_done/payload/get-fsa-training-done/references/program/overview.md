@@ -39,9 +39,9 @@ filename, and the derived totals. Wait for an explicit go-ahead.
 | Command | Does |
 |---|---|
 | `FSA program verify --program-dir DIR` | reconcile every artifact; findings carry rule ids |
-| `FSA program derive allocation --schedule CSV --syllabus MD --write` | recompute section 8 from the session plan |
+| `FSA program derive allocation --schedule CSV --syllabus MD --write` | recompute the Time Allocation from the session plan |
 | `FSA program derive skeleton --curriculum MD --out-dir DIR` | write the four CSV skeletons from the module table |
-| `FSA program export syllabus --syllabus MD [--template T.xlsx] [-o OUT]` | fill the vendor workbook |
+| `FSA program export syllabus --syllabus MD [--template T.xlsx] [-o OUT]` | fill the vendor workbook — the fresher form, or the senior form for an UP_SKILL or RE_SKILL topic |
 
 ## Standing rules
 
@@ -50,8 +50,12 @@ filename, and the derived totals. Wait for an explicit go-ahead.
   table. Writing either by hand guarantees they drift.
 - **Report measurements, not impressions.** "1200 of 1200 minutes across 5 days"
   is a measurement; "about right" is not.
-- **The vendor template is the customer's property.** The skill ships both
-  forms, so ask for a path only when the user has a revised copy; never copy
+- **Two syllabus forms.** A `FR` or `CPL` topic is written on the fresher
+  form, an `US` (UP_SKILL) or `RS` (RE_SKILL) topic on the senior one; the code's
+  level decides, and `references/program/tasks/write_syllabus.md` says how they
+  differ.
+- **The vendor template is the customer's property.** The skill ships every
+  form, so ask for a path only when the user has a revised copy; never copy
   one into a programme's repository, and never ship one with a programme.
 - **Assessment instruments and teaching materials belong to the other features.**
   A session row names the file that serves it; producing that file is

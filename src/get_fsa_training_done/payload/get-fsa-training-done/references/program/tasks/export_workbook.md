@@ -10,12 +10,12 @@ syllabus, and one for the programme curriculum.
 | `kind` | `syllabus` (one topic) or `curriculum` (the programme) |
 | the syllabus | for `syllabus`: `<TOPIC>_Syllabus.md`; its plan is found beside it |
 | `program_dir` | for `curriculum`: the directory holding `<PROGRAM>_TrainingProgramCurriculum.md` and the four programme CSVs, directly or under `curriculum/` |
-| `template_path` | optional, **`.xlsx` only** — the skill ships both the syllabus and the curriculum form, so ask only when the user has a revised copy |
+| `template_path` | optional, **`.xlsx` only** — the skill ships both syllabus forms (fresher and senior) and the curriculum form, so ask only when the user has a revised copy |
 
 ## Produces
 
 - `<TOPIC>_Syllabus_v<version>.xlsx` beside the syllabus, `<version>` read from
-  the syllabus's field 4 — `0.1` when it is blank.
+  the syllabus's Version field — `0.1` when it is blank.
 - `<PROGRAM>_TrainingProgramCurriculum_v<version>.xlsx` beside the curriculum,
   `<version>` read from the curriculum's `**Version:**` line — `0.1` when it
   is missing.
@@ -28,6 +28,10 @@ FSA program export syllabus --syllabus "<TOPIC>_Syllabus.md"
 FSA program export curriculum --program-dir "<program_dir>"
 ```
 
+- A syllabus goes into the form it is written on: the fresher form for `FR`
+  and `CPL` topics, the senior form (Ver 4.0) for `US` and `RS`. The senior
+  form's session band holds twenty rows; a longer plan grows it, and the
+  summary, the current/future balance, the validations and the filter follow.
 - The version suffix is how a reader of the file, out of reach of its source,
   knows which revision they hold. A syllabus and a curriculum both start at
   `0.1`, and each revision raises the last number; name the file with `-o`

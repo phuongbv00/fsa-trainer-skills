@@ -325,6 +325,93 @@ def test_x05_an_audience_that_contradicts_the_level_warns(fired, mini, edit):
     assert "PRG-X05" in fired(mini)
 
 
+# --- The senior form ------------------------------------------------------
+
+SQL = "curriculum/syllabi/AA_US_TT_SQL_Syllabus.md"
+SQL_PLAN = "curriculum/syllabi/AA_US_TT_SQL_ScheduleDetail.csv"
+
+
+def test_the_shipped_senior_programme_is_clean(fired, upskill):
+    assert fired(upskill, "--strict") == set()
+
+
+def test_s03_senior_rows_take_a_senior_training_format(fired, upskill, edit):
+    edit(upskill, SQL_PLAN, ",Online,", ",Blended,")
+    assert "PRG-S03" in fired(upskill)
+
+
+def test_s03_self_learning_is_not_on_the_fresher_form(fired, mini, edit):
+    edit(
+        mini,
+        DBF_PLAN,
+        ",Guides/Review,30,Blended,Worked domain brief",
+        ",Self-learning,30,Blended,Worked domain brief",
+    )
+    assert "PRG-S03" in fired(mini)
+
+
+def test_s11_the_senior_pass_mark_defaults_to_the_forms_own(fired, upskill, edit):
+    edit(upskill, SQL, "| **Pass Criteria** | **8** |", "| **Pass Criteria** | **6** |")
+    assert "PRG-S11" in fired(upskill)
+    assert "PRG-S11" not in fired(upskill, "--pass-mark", "6")
+
+
+def test_s21_a_senior_syllabus_under_a_fresher_code(fired, mini, edit):
+    """The FND syllabus rewritten on the senior form's headings while its code
+    still says FR."""
+    edit(mini, FND, "### 6. Course Objectives", "### 7. Course Objectives")
+    assert "PRG-S21" in fired(mini)
+
+
+def test_s22_one_primary_skill(fired, upskill, edit):
+    edit(
+        upskill, SQL, "| Level 2: Intermediate | Secondary |", "| Level 2: Intermediate | Primary |"
+    )
+    assert "PRG-S22" in fired(upskill)
+
+
+def test_s22_a_skill_level_from_the_list(fired, upskill, edit):
+    edit(upskill, SQL, "| Level 2: Intermediate | Primary |", "| Intermediate | Primary |")
+    assert "PRG-S22" in fired(upskill)
+
+
+def test_s23_a_bloom_level_from_the_list(fired, upskill, edit):
+    edit(upskill, SQL, "| B4 – Analyze |", "| Analyze |")
+    assert "PRG-S23" in fired(upskill)
+
+
+def test_s23_a_need_from_the_list(fired, upskill, edit):
+    edit(upskill, SQL, "| B5 – Evaluate | Future Needs |", "| B5 – Evaluate | Future |")
+    assert "PRG-S23" in fired(upskill)
+
+
+def test_s24_all_current_is_off_the_guideline(fired, upskill, edit):
+    edit(upskill, SQL, "| B5 – Evaluate | Future Needs |", "| B5 – Evaluate | Current Needs |")
+    found = fired(upskill)
+    assert "PRG-S24" in found
+    assert "PRG-S23" not in found
+
+
+def test_s25_every_skill_has_units(fired, upskill, edit):
+    edit(upskill, SQL, "| PostgreSQL | Unit 2 – Performance and safe change |\n", "")
+    assert "PRG-S25" in fired(upskill)
+
+
+def test_s25_no_units_for_a_skill_the_topic_does_not_claim(fired, upskill, edit):
+    edit(upskill, SQL, "| PostgreSQL | Unit 2", "| Kafka | Unit 2")
+    assert "PRG-S25" in fired(upskill)
+
+
+def test_s19_senior_sessions_cite_learning_outcome_codes(fired, upskill, edit):
+    edit(upskill, SQL_PLAN, ",SQL-K4,Seminar/Workshop", ",SQL-K9,Seminar/Workshop")
+    assert "PRG-S19" in fired(upskill)
+
+
+def test_s20_senior_version_is_field_3(fired, upskill, edit):
+    edit(upskill, SQL, "| 3 | **Version** | 0.1 |", "| 3 | **Version** | 0.2 |")
+    assert "PRG-S20" in fired(upskill)
+
+
 # --- Coverage -------------------------------------------------------------
 
 

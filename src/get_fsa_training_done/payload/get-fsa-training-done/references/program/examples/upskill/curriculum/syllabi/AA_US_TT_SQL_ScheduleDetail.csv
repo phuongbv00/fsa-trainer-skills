@@ -1,0 +1,12 @@
+Unit,Training Unit/Chapter,Session,Content,Learning Objectives,Delivery Type,Duration (mins),Training Format,Training Materials / Logistics & General Notes
+1,Query Design,1,Pre-read: how the planner reads a query,SQL-K1,Self-learning,30,Online,sql_lecture_note.html
+1,Query Design,1,"Joins, grouping and window functions on a production-shaped schema",SQL-K1,Concept/Lecture,60,Offline,sql_lecture_note.html
+1,Query Design,1,"Long assignment kickoff: rewrite three slow reports","SQL-K1, SQL-K2",Assignment/Lab,120,Offline,sql_assignment_01.md and rubric
+1,Query Design,1,Quiz 1 — query semantics (MCQ),SQL-K1,Test/Quiz,30,Offline,sql_quiz_01.csv
+2,Performance and Safe Change,2,Reading EXPLAIN ANALYZE and choosing an index,SQL-K3,Concept/Lecture,60,Offline,sql_lecture_note.html
+2,Performance and Safe Change,2,Tune the assignment's reports and measure before and after,"SQL-K2, SQL-K3",Assignment/Lab,120,Offline,sql_lab_01.html
+2,Performance and Safe Change,2,"Partitioning and read replicas: when the next level needs them",SQL-K4,Seminar/Workshop,60,Virtual,Seminar slides
+3,Review and Assessment,3,Review of the tuned reports,"SQL-K2, SQL-K3",Guides/Review,30,Offline,Worked example
+3,Review and Assessment,3,Quiz 2 — performance trade-offs (OE),"SQL-K3, SQL-K4",Test/Quiz,30,Offline,sql_quiz_02.csv
+3,Review and Assessment,3,Final theory exam — query and performance reasoning (OE),"SQL-K1, SQL-K3, SQL-K4",Exam,60,Offline,sql_final_theory_exam_01.md
+3,Review and Assessment,3,Final practice exam — diagnose and fix a slow workload,"SQL-K2, SQL-K3, SQL-K4",Exam,120,Offline,sql_final_practice_exam_01.md

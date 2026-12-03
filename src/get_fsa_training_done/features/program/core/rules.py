@@ -149,8 +149,10 @@ RULES: tuple[Rule, ...] = (
         "PRG-S03",
         "topic",
         ERROR,
-        "Every row uses a known delivery type and the Blended training format",
-        "Both are closed vocabularies the workbook validates against.",
+        "Every row uses a delivery type and a training format its form allows",
+        "Both are closed vocabularies the workbook validates against: the fresher "
+        "form takes Blended and seven delivery types; the senior form takes "
+        "Online, Offline, Virtual or Hybrid, and adds Self-learning.",
     ),
     Rule(
         "PRG-S04",
@@ -251,7 +253,8 @@ RULES: tuple[Rule, ...] = (
         "is a modification or deletion at a higher version",
         "A new syllabus is 0.1 with one 'Added' record; each revision raises the "
         "version and records what changed. A record that does not raise it means "
-        "an edit was made without versioning it, and the form has five rows.",
+        "an edit was made without versioning it, and the form holds five records "
+        "(seven on the senior form).",
     ),
     Rule(
         "PRG-S17",
@@ -280,9 +283,52 @@ RULES: tuple[Rule, ...] = (
         "PRG-S20",
         "topic",
         ERROR,
-        "Field 4 is the version of the latest change record",
-        "The exported workbook is named after field 4, so a field that lags the "
+        "The Version field is the version of the latest change record",
+        "The exported workbook is named after the Version field, so one that lags the "
         "record of changes hands out a revision under an older number.",
+    ),
+    Rule(
+        "PRG-S21",
+        "topic",
+        ERROR,
+        "The syllabus is written on the form its code's level calls for",
+        "FR and CPL topics use the fresher form, UP_SKILL and RE_SKILL topics "
+        "the senior one. A syllabus on the other form exports into a workbook "
+        "the customer does not expect, with half its sections missing.",
+    ),
+    Rule(
+        "PRG-S22",
+        "topic",
+        ERROR,
+        "Senior form: one primary skill, at most four secondary, each with a level and job outputs",
+        "The form's own guideline, and its five skill rows. A skill without a "
+        "level or job outputs says nothing a manager can check after the course.",
+    ),
+    Rule(
+        "PRG-S23",
+        "topic",
+        ERROR,
+        "Senior form: every learning outcome has a citable code, a Bloom level and "
+        "a current or future need",
+        "Sessions cite the codes, the workbook sums current against future time "
+        "from the need column, and the form holds twelve outcomes.",
+    ),
+    Rule(
+        "PRG-S24",
+        "topic",
+        WARNING,
+        "Senior form: about 70% of the time on outcomes serves current needs",
+        "The form's guideline is 70% current, 30% future. Advisory, because a "
+        "topic aimed at the next job level may lean further forward.",
+    ),
+    Rule(
+        "PRG-S25",
+        "topic",
+        ERROR,
+        "Senior form: the topic outline lists units for every skill, and only for those skills",
+        "The outline is organised by skill. A skill with no units is never "
+        "taught, and an outline row for a skill the topic does not claim is a "
+        "copy from another syllabus.",
     ),
     # --- Cross-links -------------------------------------------------------
     Rule(

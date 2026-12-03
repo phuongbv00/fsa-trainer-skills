@@ -54,7 +54,11 @@ def add_parser(subparsers: argparse._SubParsersAction) -> None:
         default="2",
         help="how many sessions one chapter may span, or 'inf' (default: 2)",
     )
-    parser.add_argument("--pass-mark", type=int, default=6, help="Pass Criteria count (default: 6)")
+    parser.add_argument(
+        "--pass-mark",
+        type=int,
+        help="Pass Criteria count (default: the syllabus form's own — 6 fresher, 8 senior)",
+    )
     parser.add_argument("--creator", help="expected syllabus creator name")
     parser.add_argument(
         "--item-pattern",

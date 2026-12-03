@@ -17,7 +17,7 @@ The edited plan and every derived figure brought back in line.
 
 ```
 edit the session plan
-  └─→ section 8, Time Allocation      FSA program derive allocation --write
+  └─→ the Time Allocation             FSA program derive allocation --write
   └─→ the topic's day count           if the minutes no longer divide evenly
         └─→ the module's days in the curriculum module table
               └─→ the programme's TOTAL row
@@ -27,7 +27,7 @@ edit the session plan
 ```
 
 1. Edit the plan, and bump the syllabus's version: a new record of changes
-   row and field 4, as `references/program/tasks/write_syllabus.md` says.
+   row and the Version field, as `references/program/tasks/write_syllabus.md` says.
 2. `references/program/tasks/derive_allocation.md` for that topic.
 3. `references/program/tasks/verify.md`.
 4. If the day count changed, update the module table and the day grid, raise

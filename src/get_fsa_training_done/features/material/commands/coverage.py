@@ -17,6 +17,7 @@ from pathlib import Path
 from get_fsa_training_done.features.common.findings import Report
 
 from ..core import coverage as coverage_mod
+from ..core import syllabus_map
 from ..core.grammar import OBJECTIVE_CODE
 
 
@@ -46,9 +47,7 @@ def run(args: argparse.Namespace) -> int:
     defined = None
     if args.syllabus:
         text = Path(args.syllabus).expanduser().read_text(encoding="utf-8")
-        start = text.find("### 6. Course Objectives")
-        end = text.find("### 7. Topic Outline", start if start >= 0 else 0)
-        defined = set(OBJECTIVE_CODE.findall(text[start:end] if start >= 0 else ""))
+        defined = set(OBJECTIVE_CODE.findall(syllabus_map.section(text, "Course Objectives")))
 
     facts = coverage_mod.check(demands, directory, report, defined_objectives=defined)
     coverage_mod.check_objectives(demands, directory, report)

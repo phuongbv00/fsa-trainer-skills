@@ -228,3 +228,25 @@ def test_skeleton_refuses_to_overwrite_without_force(mini, tmp_path):
     with pytest.raises(GftdError, match="already exists"):
         main(argv)
     assert main([*argv, "--force"]) == 0
+
+
+def test_a_senior_allocation_lists_the_senior_forms_eight_types():
+    from get_fsa_training_done.features.program.core import forms
+
+    rows = [
+        {"Delivery Type": "Self-learning", "Duration (mins)": "60"},
+        {"Delivery Type": "Concept/Lecture", "Duration (mins)": "180"},
+    ]
+    body = allocation.render(rows, days=1, form=forms.SENIOR)
+    lines = [line.split("|")[1].strip() for line in body.splitlines() if line.startswith("| ")]
+    assert lines[1 : 1 + len(forms.SENIOR_DELIVERY_TYPES)] == list(forms.SENIOR_DELIVERY_TYPES)
+    assert "| Self-learning | 25.00% |" in body
+
+
+def test_self_learning_is_refused_on_the_fresher_form():
+    import pytest
+
+    from get_fsa_training_done.errors import UsageError
+
+    with pytest.raises(UsageError):
+        allocation.shares([{"Delivery Type": "Self-learning", "Duration (mins)": "60"}])

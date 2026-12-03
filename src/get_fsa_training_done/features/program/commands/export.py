@@ -20,18 +20,22 @@ from get_fsa_training_done.errors import GftdError, UsageError
 from get_fsa_training_done.features.common.findings import Report
 from get_fsa_training_done.features.common.xlsx.package import XlsxPackage
 
-from ..core import csvio, loader
+from ..core import csvio, forms, loader
 from ..core import syllabus as syllabus_mod
 from ..core.checks import program as program_checks
 from ..core.checks import topic as topic_checks
-from ..core.xlsx import curriculum_layout
+from ..core.xlsx import curriculum_layout, senior_layout
 from ..core.xlsx import probe as probe_mod
 from ..core.xlsx import syllabus_layout as layout
 
 #: The vendor forms, shipped with the skill by the owner's choice so an export
 #: needs no input beyond its sources; `--template` still takes a revised copy.
+#: A syllabus has two: the fresher form (CPL, FR) and the senior one (UP_SKILL,
+#: RE_SKILL), chosen by the syllabus's own form (`core/forms.py`).
 TEMPLATES = Path(__file__).resolve().parent.parent / "templates"
-SYLLABUS_TEMPLATE = TEMPLATES / "Template_Import_Syllabus.xlsx"
+SYLLABUS_TEMPLATE = TEMPLATES / forms.FRESHER.template
+SENIOR_SYLLABUS_TEMPLATE = TEMPLATES / forms.SENIOR.template
+SYLLABUS_TEMPLATES = {form.key: TEMPLATES / form.template for form in forms.FORMS}
 CURRICULUM_TEMPLATE = TEMPLATES / "Template_Training_Program_Curriculum.xlsx"
 
 
@@ -66,7 +70,10 @@ def add_parser(subparsers: argparse._SubParsersAction) -> None:
     )
     syllabus.add_argument(
         "--template",
-        help="a revised .xlsx copy of the form (default: the form shipped with the skill)",
+        help=(
+            "a revised .xlsx copy of the form (default: the form shipped with the skill — "
+            "the senior form for an UP_SKILL or RE_SKILL topic, the fresher form otherwise)"
+        ),
     )
     syllabus.add_argument("--syllabus", required=True, help="the topic's syllabus document")
     syllabus.add_argument("--schedule", help="its ScheduleDetail CSV (default: found alongside)")
@@ -86,6 +93,11 @@ def add_parser(subparsers: argparse._SubParsersAction) -> None:
         action="append",
         default=None,
         help=f"sheet to remove (default: {layout.IDENTITY_SHEET})",
+    )
+    syllabus.add_argument(
+        "--pass-mark",
+        type=int,
+        help="Pass Criteria count for the pre-export check (default: the form's own)",
     )
     syllabus.add_argument(
         "--no-rename-sheets",
@@ -165,6 +177,7 @@ def run_syllabus(args: argparse.Namespace) -> int:
             report,
             minutes_per_day=args.minutes_per_day,
             max_sessions_per_chapter=float("inf"),
+            pass_mark=args.pass_mark,
         )
         if not report.ok:
             print(f"FAIL: {syllabus_path.name} does not reconcile with its session plan")
@@ -174,6 +187,8 @@ def run_syllabus(args: argparse.Namespace) -> int:
             return 1
 
     rows = schedule_table.rows
+    if syllabus.form is forms.SENIOR:
+        return _export_senior(args, syllabus, syllabus_path, code, rows)
     if len(rows) > layout.MAX_DATA_ROWS:
         raise GftdError(
             f"{schedule_path.name} has {len(rows)} rows; the template's band holds "
@@ -221,21 +236,78 @@ def run_syllabus(args: argparse.Namespace) -> int:
     if not args.keep_calc_chain:
         package.drop_calc_chain()
 
-    out = (
-        Path(args.out).expanduser()
-        if args.out
-        else syllabus_path.with_name(
-            versioned(syllabus_path.stem, syllabus.fields[syllabus_mod.VERSION_FIELD])
-        )
-    )
-    if out.resolve() == template.resolve():
-        raise UsageError("refusing to overwrite the template; pass -o for the output")
+    out = _output(args, syllabus, syllabus_path, template)
     package.save(out)
 
     kept = len(package.parts)
     print(
         f"PASS: wrote {out} ({len(rows)} session rows, {sessions} sessions, "
         f"{kept} workbook parts preserved)"
+    )
+    return 0
+
+
+def _output(args: argparse.Namespace, syllabus, syllabus_path: Path, template: Path) -> Path:
+    out = (
+        Path(args.out).expanduser()
+        if args.out
+        else syllabus_path.with_name(versioned(syllabus_path.stem, syllabus.version))
+    )
+    if out.resolve() == template.resolve():
+        raise UsageError("refusing to overwrite the template; pass -o for the output")
+    return out
+
+
+def _export_senior(args, syllabus, syllabus_path: Path, code: str, rows) -> int:
+    """The senior form: its own sheets, a band that grows, the balance formula."""
+    template = Path(args.template).expanduser() if args.template else SENIOR_SYLLABUS_TEMPLATE
+    package = XlsxPackage(template)
+    probe_mod.require(package, senior_layout.REQUIRED_SHEETS, senior_layout.EXPECTATIONS)
+
+    schedule_sheet = package.sheet(senior_layout.SCHEDULE_SHEET)
+    syllabus_sheet = package.sheet(senior_layout.SYLLABUS_SHEET)
+    author_sheet = package.sheet(senior_layout.AUTHOR_SHEET)
+    schedule_name = senior_layout.SCHEDULE_SHEET if args.no_rename_sheets else f"{code}_Schedule"
+    minutes = sum(float(row.get("Duration (mins)") or 0) for row in rows)
+    sessions = len({row.get("Session", "") for row in rows if row.get("Session", "").strip()})
+
+    summary = senior_layout.write_schedule(package, schedule_sheet, rows)
+    senior_layout.write_syllabus(
+        package,
+        syllabus_sheet,
+        syllabus,
+        schedule_sheet_name=schedule_name,
+        summary=summary,
+        minutes=minutes,
+    )
+    senior_layout.write_authors(author_sheet, syllabus)
+
+    package.write_sheet(senior_layout.SCHEDULE_SHEET, schedule_sheet)
+    package.write_sheet(senior_layout.SYLLABUS_SHEET, syllabus_sheet)
+    package.write_sheet(senior_layout.AUTHOR_SHEET, author_sheet)
+    package.set_filter_range(senior_layout.SCHEDULE_SHEET, f"A2:J{summary.last_data_row}")
+
+    if not args.no_rename_sheets:
+        package.rename_sheet(senior_layout.SCHEDULE_SHEET, schedule_name)
+        package.rename_sheet(senior_layout.SYLLABUS_SHEET, f"{code}_Syllabus")
+
+    for name in args.drop_sheet if args.drop_sheet is not None else [senior_layout.IDENTITY_SHEET]:
+        package.drop_sheet(name)
+
+    # The form ships in manual calculation; left so, its shares and balance show
+    # the template's sample figures until someone presses F9.
+    package.automatic_calculation()
+    package.force_full_recalc()
+    if not args.keep_calc_chain:
+        package.drop_calc_chain()
+
+    out = _output(args, syllabus, syllabus_path, template)
+    package.save(out)
+    grown = summary.last_data_row - senior_layout.LAST_DATA_ROW
+    print(
+        f"PASS: wrote {out} (senior form, {len(rows)} session rows, {sessions} days"
+        + (f", band grown by {grown} rows" if grown else "")
+        + f", {len(package.parts)} workbook parts preserved)"
     )
     return 0
 

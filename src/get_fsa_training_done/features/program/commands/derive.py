@@ -3,7 +3,7 @@
 Two targets, both the same idea as the assessment skill's `emit`: a table that
 summarises another file is derived from it, so the two cannot drift.
 
-    derive allocation   section 8 of a syllabus, from its session plan
+    derive allocation   a syllabus's Time Allocation, from its session plan
     derive skeleton     the four programme CSVs, from the module table
 """
 
@@ -14,7 +14,7 @@ from pathlib import Path
 
 from get_fsa_training_done.errors import GftdError, UsageError
 
-from ..core import csvio
+from ..core import csvio, forms
 from ..core import program as program_mod
 from ..core import syllabus as syllabus_mod
 from ..core.derive import allocation, skeleton
@@ -33,7 +33,7 @@ def add_parser(subparsers: argparse._SubParsersAction) -> None:
 
     alloc = sub.add_parser(
         "allocation",
-        help="section 8 of a syllabus, from its session plan",
+        help="a syllabus's Time Allocation, from its session plan",
         description=(
             "Compute each delivery type's share of the session plan. Printed by "
             "default; --write patches the syllabus, --check fails when it is stale."
@@ -41,6 +41,12 @@ def add_parser(subparsers: argparse._SubParsersAction) -> None:
     )
     alloc.add_argument("--schedule", required=True, help="the topic's ScheduleDetail CSV")
     alloc.add_argument("--syllabus", help="the syllabus to patch or check")
+    alloc.add_argument(
+        "--form",
+        choices=sorted(forms.BY_KEY),
+        help="which syllabus form's delivery types to use (default: the syllabus's own, "
+        "else fresher)",
+    )
     alloc.add_argument(
         "--minutes-per-day",
         type=int,
@@ -79,15 +85,18 @@ def run_allocation(args: argparse.Namespace) -> int:
     if (args.write or args.check) and not args.syllabus:
         raise UsageError("--write and --check need --syllabus")
 
+    parsed = syllabus_mod.parse(Path(args.syllabus).expanduser()) if args.syllabus else None
+    form = forms.BY_KEY[args.form] if args.form else parsed.form if parsed else forms.FRESHER
+
     days = None
     if args.minutes_per_day:
         days = allocation.days_for(schedule.rows, args.minutes_per_day)
-    elif args.syllabus:
+    elif parsed is not None:
         # The length of a training day is a programme-level fact this command
         # does not have, so Days is preserved rather than recomputed.
-        days = syllabus_mod.parse(Path(args.syllabus).expanduser()).days or None
+        days = parsed.days or None
 
-    body = allocation.render(schedule.rows, days=days)
+    body = allocation.render(schedule.rows, days=days, form=form)
 
     if not args.syllabus:
         print(body)
@@ -95,7 +104,7 @@ def run_allocation(args: argparse.Namespace) -> int:
 
     path = Path(args.syllabus).expanduser()
     original = path.read_text(encoding="utf-8")
-    updated = allocation.patch(original, body)
+    updated = allocation.patch(original, body, form)
 
     if args.check:
         if updated != original:
@@ -110,7 +119,7 @@ def run_allocation(args: argparse.Namespace) -> int:
             print(f"PASS: {path.name} already matches its session plan")
             return 0
         path.write_text(updated, encoding="utf-8")
-        print(f"PASS: rewrote section 8 of {path.name}")
+        print(f"PASS: rewrote the Time Allocation of {path.name}")
         return 0
 
     print(body)

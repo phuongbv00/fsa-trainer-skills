@@ -22,6 +22,8 @@ from get_fsa_training_done.cli import main
 from get_fsa_training_done.skill import SKILL
 
 MINI = SKILL.payload_dir / "references" / "program" / "examples" / "mini"
+#: The senior-form example: one UP_SKILL topic on the Ver 4.0 syllabus form.
+UPSKILL = SKILL.payload_dir / "references" / "program" / "examples" / "upskill"
 
 
 @pytest.fixture(autouse=True)
@@ -40,6 +42,14 @@ def mini(tmp_path):
     """A writable copy of the clean programme."""
     target = tmp_path / "mini"
     shutil.copytree(MINI, target)
+    return target
+
+
+@pytest.fixture
+def upskill(tmp_path):
+    """A writable copy of the clean senior-form programme."""
+    target = tmp_path / "upskill"
+    shutil.copytree(UPSKILL, target)
     return target
 
 

@@ -1,6 +1,7 @@
 # Task — Derive the time allocation
 
-Recompute a syllabus's section 8 from its session plan. Never type the
+Recompute a syllabus's Time Allocation (section 8 on the fresher form, 9 on
+the senior) from its session plan. Never type the
 percentages.
 
 ## Inputs
@@ -12,7 +13,8 @@ percentages.
 
 ## Produces
 
-Section 8 of the syllabus, rewritten.
+The syllabus's Time Allocation, rewritten in its form's delivery types and
+order.
 
 ## Steps
 

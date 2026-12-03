@@ -52,7 +52,7 @@ gftd program verify --program-dir ./docs/HN_FR_JSKS_JAVA_WEB
 gftd program verify --program-dir . --topic HN_FR_JSKS_DBF --json
 ```
 
-37 rules across three scopes — `PRG-P*` the programme files, `PRG-S*` one topic,
+42 rules across three scopes — `PRG-P*` the programme files, `PRG-S*` one topic,
 `PRG-X*` the links between them. Every finding carries its rule id, and
 [`references/program/rules.md`](../payload/get-fsa-training-done/references/program/rules.md) is
 **generated** from `core/rules.py` so the prose cannot promise a constraint the
@@ -88,14 +88,26 @@ gftd program export curriculum --program-dir <dir>                 # -> <PROGRAM
 ```
 
 Both verify first and refuse sources that do not reconcile. The output is named
-after the version its source declares — a syllabus's field 4 (`0.1` when
+after the version its source declares — a syllabus's Version field (`0.1` when
 blank, raised by each revision and held to its record of changes by `PRG-S16`
 and `PRG-S20`), the curriculum's `**Version:**` line (`0.1` when missing, raised by each
 revision).
 
-Both vendor forms are the customer's property and ship with the skill, in
+The vendor forms are the customer's property and ship with the skill, in
 `templates/`, by the owner's choice; `--template` takes a revised `.xlsx` copy
-of either. The curriculum form's five
+of any.
+
+A syllabus has **two forms** (`core/forms.py`): the fresher form for `FR` and
+`CPL` topics, and the senior form (the vendor's "Ver 4.0") for `US`
+(UP_SKILL) and `RS` (RE_SKILL). The senior form replaces the technical group
+and the outcome-standard objectives with the audience's job profile and rank,
+the skills the topic builds (level, priority, job outputs), learning outcomes
+with a Bloom level and a current or future need, an outline per skill, a
+`Self-learning` delivery type and a training format per row
+(`PRG-S21`–`PRG-S25`). The topic code's level picks the form; export picks the
+template to match. The senior form's session band holds twenty rows and grows
+for a longer plan (`core/xlsx/senior_layout.py`), its summary, current/future
+balance, validations and filter following it. The curriculum form's five
 production sheets hold short sample bands, so `core/xlsx/curriculum_layout.py`
 grows each band to the programme's size (moving the TOTAL row, the notes, the
 OST count row and the Introduction's sections down with their merges), widens
@@ -142,6 +154,7 @@ features/program/
 └── core/
     ├── program.py       # the curriculum document
     ├── syllabus.py      # a topic syllabus
+    ├── forms.py         # the two syllabus forms: fresher (FR, CPL) and senior (US, RS)
     ├── schemas.py       # CSV shapes, with derived column tails
     ├── rules.py         # the rulebook — source for rules.md
     ├── contracts.py     # matching assessment items to the sessions delivering them
@@ -153,7 +166,7 @@ payload/get-fsa-training-done/references/program/
 ├── overview.md
 ├── rules.md             # GENERATED
 ├── schemas.md           # GENERATED
-├── examples/{mini,capstone}/
+├── examples/{mini,capstone,upskill}/
 ├── tasks/
 └── workflows/
 ```
