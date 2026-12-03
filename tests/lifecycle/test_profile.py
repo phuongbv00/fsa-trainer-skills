@@ -52,6 +52,8 @@ def test_it_lives_outside_the_environment_cache(monkeypatch, tmp_path):
     from get_fsa_training_done.lifecycle.envmgr import stamp
 
     monkeypatch.delenv("GET_FSA_TRAINING_DONE_CONFIG")
+    # Windows reads APPDATA, everything else XDG_CONFIG_HOME: point both here.
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "cfg"))
+    monkeypatch.setenv("APPDATA", str(tmp_path / "cfg"))
     assert profile.path() == tmp_path / "cfg" / "get-fsa-training-done" / "profile.json"
     assert stamp.home() not in profile.path().parents
